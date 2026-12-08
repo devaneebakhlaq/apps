@@ -39,6 +39,10 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/', (_req, res) => {
+    res.json({ name: 'PocketDocs API', status: 'ok', health: '/api/health' });
+  });
+
   app.get('/api/health', async (_req, res) => {
     try {
       await pool.query('SELECT 1');
