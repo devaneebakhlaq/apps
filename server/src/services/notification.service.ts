@@ -1,15 +1,23 @@
-import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../config/database';
 import { deviceTokens, notifications } from '../db/schema';
 
-const expo = new Expo();
+type ExpoPushMessage = import('expo-server-sdk').ExpoPushMessage;
+
+async function loadExpo() {
+  const module = await import('expo-server-sdk');
+  return {
+    Expo: module.Expo ?? module.default,
+    module,
+  };
+}
 
 export async function registerDevice(input: {
   userId: string;
   expoPushToken: string;
   deviceType?: string | null;
 }) {
+  const { Expo } = await loadExpo();
   if (!Expo.isExpoPushToken(input.expoPushToken)) {
     return { registered: false };
   }
@@ -38,6 +46,8 @@ export async function createNotification(input: {
 }
 
 export async function sendPush(userId: string, title: string, body: string): Promise<void> {
+  const { Expo } = await loadExpo();
+  const expo = new Expo();
   const tokens = await db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
   const messages: ExpoPushMessage[] = [];
   const invalid: string[] = [];

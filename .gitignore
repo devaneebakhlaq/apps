@@ -6,3 +6,6 @@ server/.env
 mobile/.env
 *.log
 .DS_Store
+
+.vercel
+.env*
