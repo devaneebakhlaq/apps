@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/Input';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
 import { api, ApiError } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 const forgotSchema = z.object({
   email: z.string().trim().email('Enter a valid email address'),
@@ -40,7 +41,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714] px-6 py-4">
-      <Pressable onPress={() => router.back()} className="mb-6 self-start p-1" hitSlop={8}>
+      <Pressable onPress={() => safeGoBack('/(auth)/login')} className="mb-6 self-start p-1" hitSlop={8}>
         <ArrowLeft size={22} color={Colors.primary} />
       </Pressable>
 

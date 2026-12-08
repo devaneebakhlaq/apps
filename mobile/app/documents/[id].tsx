@@ -23,6 +23,7 @@ import { SkeletonBox } from '../../components/ui/Skeleton';
 import { AppText } from '../../components/ui/Text';
 import { Colors, formatBytes, getExpiryBadge } from '../../constants/theme';
 import { api, ApiError, type DocumentDetail, type Reminder } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 const PRESETS: Array<{ key: '30_days' | '15_days' | '7_days' | '1_day' | 'on_date'; label: string }> = [
   { key: '30_days', label: '30d before' },
@@ -162,7 +163,7 @@ export default function DocumentDetailScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#F8FAFC] dark:bg-[#101714] px-6 gap-4">
         <AppText variant="heading">{error ?? 'Document not found'}</AppText>
-        <Button label="Go Back" onPress={() => router.back()} />
+        <Button label="Go Back" onPress={() => safeGoBack('/(tabs)/documents')} />
       </SafeAreaView>
     );
   }
@@ -173,7 +174,7 @@ export default function DocumentDetailScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
       <View className="flex-row items-center justify-between px-5 py-3">
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={() => safeGoBack('/(tabs)/documents')} hitSlop={8}>
           <ArrowLeft size={22} color={Colors.primary} />
         </Pressable>
         <View className="flex-row items-center gap-3">

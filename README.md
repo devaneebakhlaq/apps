@@ -21,7 +21,7 @@ PocketDocs is a personal document vault, AI extractor, and expiry reminder app b
    - `DATABASE_URL` (Neon pooled URL)
    - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DOWNLOAD_TOKEN_SECRET` (long random strings)
    - `RESEND_API_KEY` and `RESEND_FROM` (required for `POST /api/auth/forgot-password`)
-   - `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`; required for AI extraction, summaries, smart search, and assistant chat)
+   - `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; required for AI extraction, summaries, smart search, and assistant chat)
 4. Install dependencies, run migrations (which also creates the `search_vector` GIN full-text column/index and seeds the 8 system categories):
    ```bash
    cd server

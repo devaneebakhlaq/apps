@@ -74,7 +74,7 @@ export const env = {
     return optional('GEMINI_API_KEY');
   },
   get geminiModel() {
-    return process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+    return process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   },
   get storageDriver() {
     const driver = (process.env.STORAGE_DRIVER ?? 'local').toLowerCase();

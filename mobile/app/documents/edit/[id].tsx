@@ -12,6 +12,7 @@ import { SkeletonBox } from '../../../components/ui/Skeleton';
 import { AppText } from '../../../components/ui/Text';
 import { Colors } from '../../../constants/theme';
 import { api, ApiError, type Category, type DocumentDetail } from '../../../services/api';
+import { safeGoBack } from '../../../utils/navigation';
 
 const editSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(160),
@@ -136,7 +137,7 @@ export default function EditDocumentScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
       <View className="flex-row items-center justify-between px-5 py-3">
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={() => safeGoBack('/(tabs)/documents')} hitSlop={8}>
           <ArrowLeft size={22} color={Colors.primary} />
         </Pressable>
         <AppText variant="heading">Review & Edit</AppText>

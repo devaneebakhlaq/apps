@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
 import { api, ApiError, type Category } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 const PALETTE = ['#16A36A', '#0F766E', '#0284C7', '#D97706', '#7C3AED', '#DC2626'];
 
@@ -63,7 +64,7 @@ export default function CategoriesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
       <View className="flex-row items-center gap-3 px-5 py-3">
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={() => safeGoBack('/(tabs)/home')} hitSlop={8}>
           <ArrowLeft size={22} color={Colors.primary} />
         </Pressable>
         <AppText variant="heading">Categories</AppText>

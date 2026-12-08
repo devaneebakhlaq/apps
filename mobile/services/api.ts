@@ -268,6 +268,17 @@ async function uploadWithProgress<T>(
   }
 }
 
+async function appendMultipartAsset(form: FormData, field: string, input: { uri: string; name: string; type: string }) {
+  if (typeof window !== 'undefined') {
+    const response = await fetch(input.uri);
+    if (!response.ok) throw new Error('Could not read the selected file');
+    const blob = await response.blob();
+    form.append(field, new File([blob], input.name, { type: input.type }), input.name);
+    return;
+  }
+  form.append(field, { uri: input.uri, name: input.name, type: input.type } as unknown as Blob);
+}
+
 export const api = {
   auth: {
     register(body: {
@@ -393,17 +404,17 @@ export const api = {
         `/api/documents/${id}/download`,
       );
     },
-    upload(
+    async upload(
       input: { uri: string; name: string; type: string; title?: string; categoryId?: string | null },
       onProgress?: (progress: number) => void,
     ) {
       const form = new FormData();
-      form.append('file', { uri: input.uri, name: input.name, type: input.type } as unknown as Blob);
+      await appendMultipartAsset(form, 'file', input);
       if (input.title) form.append('title', input.title);
       if (input.categoryId) form.append('categoryId', input.categoryId);
       return uploadWithProgress<{ document: DocumentDetail }>('/api/documents/upload', form, onProgress);
     },
-    scan(
+    async scan(
       input: {
         pages: Array<{ uri: string; name: string; type: string }>;
         title?: string;
@@ -412,9 +423,9 @@ export const api = {
       onProgress?: (progress: number) => void,
     ) {
       const form = new FormData();
-      input.pages.forEach((page) => {
-        form.append('pages', { uri: page.uri, name: page.name, type: page.type } as unknown as Blob);
-      });
+      for (const page of input.pages) {
+        await appendMultipartAsset(form, 'pages', page);
+      }
       if (input.title) form.append('title', input.title);
       if (input.categoryId) form.append('categoryId', input.categoryId);
       return uploadWithProgress<{ document: DocumentDetail }>('/api/documents/scan', form, onProgress);

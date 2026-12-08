@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
 import { api, type Reminder } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 export default function RemindersScreen() {
   const [upcomingOnly, setUpcomingOnly] = useState(true);
@@ -33,7 +34,7 @@ export default function RemindersScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
       <View className="flex-row items-center justify-between px-5 py-3">
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={() => safeGoBack('/(tabs)/home')} hitSlop={8}>
           <ArrowLeft size={22} color={Colors.primary} />
         </Pressable>
         <AppText variant="heading">Reminders</AppText>

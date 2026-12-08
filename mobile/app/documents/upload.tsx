@@ -13,6 +13,7 @@ import { LottiePulse } from '../../components/ui/LottiePulse';
 import { AppText } from '../../components/ui/Text';
 import { Colors, formatBytes } from '../../constants/theme';
 import { api, ApiError, type Category } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -185,7 +186,7 @@ export default function UploadDocumentScreen() {
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
       <View className="flex-row items-center gap-3 px-5 py-3">
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={() => safeGoBack('/(tabs)/documents')} hitSlop={8}>
           <ArrowLeft size={22} color={Colors.primary} />
         </Pressable>
         <AppText variant="heading">Upload Document</AppText>

@@ -11,6 +11,7 @@ import { LottiePulse } from '../../components/ui/LottiePulse';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
 import { api, ApiError, type Category } from '../../services/api';
+import { safeGoBack } from '../../utils/navigation';
 
 type ScannedPage = {
   uri: string;
@@ -233,7 +234,7 @@ export default function ScanDocumentScreen() {
       <SafeAreaView className="absolute inset-0 justify-between px-5 py-4">
         <View className="flex-row items-center justify-between">
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => safeGoBack('/(tabs)/documents')}
             className="h-10 w-10 items-center justify-center rounded-full bg-black/50"
           >
             <ArrowLeft size={20} color="#FFFFFF" />

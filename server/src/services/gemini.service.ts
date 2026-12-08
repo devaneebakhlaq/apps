@@ -62,22 +62,34 @@ export function assertGeminiConfigured(): void {
 
 async function generateJson(parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }>, schema: unknown) {
   assertGeminiConfigured();
-  try {
-    const ai = getGeminiClient();
-    const response = await withTimeout(
-      ai.models.generateContent({
-        model: getGeminiModel(),
-        contents: [{ role: 'user', parts }],
-        config: {
-          responseMimeType: 'application/json',
-          responseJsonSchema: schema,
-        },
-      }),
-    );
-    return parseJson(response.text);
-  } catch (error) {
-    throw mapGeminiError(error);
+  const ai = getGeminiClient();
+  const preferred = getGeminiModel();
+  const models = Array.from(new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']));
+
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: [{ role: 'user', parts }],
+          config: {
+            responseMimeType: 'application/json',
+            responseJsonSchema: schema,
+          },
+        }),
+      );
+      return parseJson(response.text);
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : '';
+      if (!/404|not available|unsupported|not found/i.test(message)) break;
+      console.warn(`[Gemini] Model ${model} unavailable; trying fallback`);
+    }
   }
+
+  console.error('[Gemini] Generation failed:', lastError instanceof Error ? lastError.message : lastError);
+  throw mapGeminiError(lastError);
 }
 
 export async function extractDocument(input: { buffer: Buffer; mimeType: string }): Promise<DocumentExtraction> {
