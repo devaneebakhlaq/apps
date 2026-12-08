@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "PocketDocs",
+    "slug": "pocketdocs",
+    "scheme": "pocketdocs",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pocketdocs.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "PocketDocs uses your camera to scan documents and IDs.",
+        "NSPhotoLibraryUsageDescription": "PocketDocs lets you select document images from your photo library."
+      }
+    },
+    "android": {
+      "package": "com.pocketdocs.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#16A36A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#16A36A",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-camera",
+      "expo-document-picker",
+      "expo-image-picker",
+      "expo-notifications"
+    ]
+  }
+}

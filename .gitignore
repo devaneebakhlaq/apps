@@ -1,0 +1,8 @@
+node_modules
+.expo
+dist
+server/storage
+server/.env
+mobile/.env
+*.log
+.DS_Store
