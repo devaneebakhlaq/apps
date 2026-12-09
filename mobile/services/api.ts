@@ -181,10 +181,20 @@ async function request<T>(
     if (token) finalHeaders.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: finalHeaders,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Unknown network error';
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      `Could not reach ${API_BASE_URL} (${detail}). Check your API URL and server status.`,
+    );
+  }
 
   if (res.status === 401 && auth && retryOn401) {
     const nextToken = await refreshAccessToken();
