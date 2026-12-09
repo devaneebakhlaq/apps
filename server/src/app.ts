@@ -12,6 +12,9 @@ import documentsRoutes from './modules/documents/documents.routes';
 import notificationsRoutes from './modules/notifications/notifications.routes';
 import remindersRoutes from './modules/reminders/reminders.routes';
 import usersRoutes from './modules/users/users.routes';
+import { startReminderJob } from './jobs/reminder.job';
+import { recoverStuckProcessing } from './services/document-processing.service';
+import { dispatchDueReminders } from './services/reminder.service';
 
 export function createApp() {
   const app = express();
@@ -52,6 +55,28 @@ export function createApp() {
     }
   });
 
+  app.get('/api/internal/cron/reminders', async (req, res, next) => {
+    try {
+      const expected = env.cronSecret;
+      if (!expected) {
+        res.status(503).json({ code: 'CRON_DISABLED', message: 'CRON_SECRET is not configured' });
+        return;
+      }
+
+      const auth = req.header('authorization');
+      if (auth !== `Bearer ${expected}`) {
+        res.status(401).json({ code: 'UNAUTHORIZED', message: 'Invalid cron authorization' });
+        return;
+      }
+
+      const sent = await dispatchDueReminders();
+      await recoverStuckProcessing();
+      res.json({ status: 'ok', remindersSent: sent });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api/users', usersRoutes);
   app.use('/api/categories', categoriesRoutes);
@@ -59,6 +84,10 @@ export function createApp() {
   app.use('/api/ai', aiRoutes);
   app.use('/api/reminders', remindersRoutes);
   app.use('/api/notifications', notificationsRoutes);
+
+  if (!env.isVercel) {
+    startReminderJob();
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,0 +1,20 @@
+{
+  "crons": [
+    {
+      "path": "/api/internal/cron/reminders",
+      "schedule": "* * * * *"
+    }
+  ],
+  "functions": {
+    "api/index.ts": {
+      "runtime": "nodejs22.x",
+      "maxDuration": 30
+    }
+  },
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.ts"
+    }
+  ]
+}

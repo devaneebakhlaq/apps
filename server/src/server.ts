@@ -2,7 +2,6 @@ import { createApp } from './app';
 import { pool } from './config/database';
 import { assertBootEnvironment, env } from './config/env';
 import { seedSystemCategories } from './db/seed';
-import { startReminderJob, stopReminderJob } from './jobs/reminder.job';
 import { recoverStuckProcessing } from './services/document-processing.service';
 
 async function bootstrap(): Promise<void> {
@@ -11,14 +10,12 @@ async function bootstrap(): Promise<void> {
   const app = createApp();
   await seedSystemCategories();
   await recoverStuckProcessing();
-  startReminderJob();
 
   const server = app.listen(env.port, () => {
     console.log(`PocketDocs API listening on port ${env.port}`);
   });
 
   const shutdown = async () => {
-    stopReminderJob();
     server.close(async () => {
       await pool.end().catch(() => undefined);
       process.exit(0);

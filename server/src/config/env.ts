@@ -31,6 +31,9 @@ export const env = {
   get nodeEnv() {
     return process.env.NODE_ENV ?? 'development';
   },
+  get isVercel() {
+    return process.env.VERCEL === '1';
+  },
   get isProduction() {
     return this.nodeEnv === 'production';
   },
@@ -107,6 +110,9 @@ export const env = {
   },
   get s3SecretAccessKey() {
     return optional('S3_SECRET_ACCESS_KEY');
+  },
+  get cronSecret() {
+    return optional('CRON_SECRET');
   },
 };
 
