@@ -136,7 +136,15 @@ let storage: ObjectStorage | null = null;
 
 export function getStorage(): ObjectStorage {
   if (!storage) {
-    storage = env.storageDriver === 's3' ? new S3Storage() : new LocalStorage(path.resolve(env.storageLocalDir));
+    if (env.storageDriver === 's3') {
+      storage = new S3Storage();
+    } else {
+      const localRoot =
+        env.isVercel && !env.storageLocalDir.startsWith('/tmp')
+          ? '/tmp/pocketdocs-storage'
+          : env.storageLocalDir;
+      storage = new LocalStorage(path.resolve(localRoot));
+    }
   }
   return storage;
 }
