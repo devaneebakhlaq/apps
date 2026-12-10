@@ -267,8 +267,8 @@ export default function EditDocumentScreen() {
         />
 
         {errors.form ? (
-          <View className="rounded-xl bg-[#FEE2E2] p-3">
-            <AppText variant="caption" className="text-[#DC2626]">
+          <View className="rounded-xl border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
+            <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
               {errors.form}
             </AppText>
           </View>

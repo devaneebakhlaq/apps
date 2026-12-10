@@ -24,9 +24,12 @@ export function AppText({
   className = '',
   ...props
 }: AppTextProps) {
-  const colorClass = muted
-    ? 'text-[#758078] dark:text-[#9BA8A1]'
-    : 'text-[#17221D] dark:text-[#F1F5F3]';
+  const hasCustomColor = /\btext-(\[|white\b|black\b)/.test(className);
+  const colorClass = hasCustomColor
+    ? ''
+    : muted
+      ? 'text-[#758078] dark:text-[#9BA8A1]'
+      : 'text-[#17221D] dark:text-[#F1F5F3]';
 
   return <RNText className={`${variantClasses[variant]} ${colorClass} ${className}`} {...props} />;
 }
