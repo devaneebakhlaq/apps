@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View, type ViewProps } from 'react-native';
+import { Pressable, View, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -11,29 +11,46 @@ type CardProps = ViewProps & {
   onPress?: () => void;
   delay?: number;
   className?: string;
+  containerStyle?: ViewStyle;
 };
 
-export function Card({ onPress, delay = 0, className = '', children, ...props }: CardProps) {
+export function Card({
+  onPress,
+  delay = 0,
+  className = '',
+  containerStyle,
+  children,
+  ...props
+}: CardProps) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
-  const body = (
-    <Animated.View entering={FadeInDown.duration(240).delay(delay)}>
-      <View
-        className={`rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4 ${className}`}
-        {...props}
-      >
-        {children}
-      </View>
-    </Animated.View>
-  );
+  const hasFlex1 = /\bflex-1\b/.test(className);
+  const outerFlex = hasFlex1 ? { flex: 1 } : undefined;
 
-  if (!onPress) return body;
+  if (!onPress) {
+    return (
+      <Animated.View
+        entering={FadeInDown.duration(220).delay(delay)}
+        style={[outerFlex, containerStyle]}
+      >
+        <View
+          className={`rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4 ${className}`}
+          {...props}
+        >
+          {children}
+        </View>
+      </Animated.View>
+    );
+  }
 
   return (
-    <Animated.View style={animatedStyle}>
+    <Animated.View
+      entering={FadeInDown.duration(220).delay(delay)}
+      style={[outerFlex, animatedStyle, containerStyle]}
+    >
       <Pressable
         onPress={onPress}
         onPressIn={() => {
@@ -42,8 +59,10 @@ export function Card({ onPress, delay = 0, className = '', children, ...props }:
         onPressOut={() => {
           scale.value = withSpring(1, { damping: 18, stiffness: 320 });
         }}
+        className={`rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4 ${className}`}
+        {...props}
       >
-        {body}
+        {children}
       </Pressable>
     </Animated.View>
   );

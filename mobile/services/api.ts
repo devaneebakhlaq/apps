@@ -1,3 +1,5 @@
+import { createUploadTask, FileSystemUploadType } from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 import { tokenStorage } from './storage';
 
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
@@ -215,6 +217,75 @@ async function request<T>(
   return (await res.json()) as T;
 }
 
+async function uploadSingleNative<T>(
+  input: { uri: string; name: string; type: string; title?: string; categoryId?: string | null },
+  onProgress?: (progress: number) => void,
+  canRetry = true,
+): Promise<T> {
+  const token = await tokenStorage.getAccessToken();
+  const parameters: Record<string, string> = {};
+  if (input.title) parameters.title = input.title;
+  if (input.categoryId) parameters.categoryId = input.categoryId;
+
+  const task = createUploadTask(
+    `${API_BASE_URL}/api/documents/upload`,
+    input.uri,
+    {
+      httpMethod: 'POST',
+      uploadType: FileSystemUploadType.MULTIPART,
+      fieldName: 'file',
+      mimeType: input.type,
+      parameters,
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    },
+    (data) => {
+      if (data.totalBytesExpectedToSend > 0 && onProgress) {
+        onProgress(Math.min(1, data.totalBytesSent / data.totalBytesExpectedToSend));
+      }
+    },
+  );
+
+  const result = await task.uploadAsync();
+  if (!result) {
+    throw new ApiError(0, 'UPLOAD_CANCELLED', 'Upload was cancelled');
+  }
+
+  if (result.status === 401 && canRetry) {
+    const nextToken = await refreshAccessToken();
+    if (nextToken) {
+      return uploadSingleNative<T>(input, onProgress, false);
+    }
+    throw new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.');
+  }
+
+  if (result.status === 413) {
+    throw new ApiError(413, 'FILE_TOO_LARGE', 'File is too large for server upload (max 4 MB).');
+  }
+
+  if (result.status < 200 || result.status >= 300) {
+    try {
+      const body = JSON.parse(result.body) as {
+        error?: { code?: string; message?: string; details?: unknown };
+      };
+      throw new ApiError(
+        result.status,
+        body.error?.code ?? 'UPLOAD_FAILED',
+        body.error?.message ?? `Upload failed (${result.status})`,
+        body.error?.details,
+      );
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(result.status, 'UPLOAD_FAILED', `Upload failed (${result.status})`);
+    }
+  }
+
+  onProgress?.(1);
+  return JSON.parse(result.body) as T;
+}
+
 async function uploadWithProgress<T>(
   path: string,
   formData: FormData,
@@ -279,7 +350,7 @@ async function uploadWithProgress<T>(
 }
 
 async function appendMultipartAsset(form: FormData, field: string, input: { uri: string; name: string; type: string }) {
-  if (typeof window !== 'undefined') {
+  if (Platform.OS === 'web') {
     const response = await fetch(input.uri);
     if (!response.ok) throw new Error('Could not read the selected file');
     const blob = await response.blob();
@@ -418,6 +489,9 @@ export const api = {
       input: { uri: string; name: string; type: string; title?: string; categoryId?: string | null },
       onProgress?: (progress: number) => void,
     ) {
+      if (Platform.OS !== 'web') {
+        return uploadSingleNative<{ document: DocumentDetail }>(input, onProgress);
+      }
       const form = new FormData();
       await appendMultipartAsset(form, 'file', input);
       if (input.title) form.append('title', input.title);

@@ -47,9 +47,10 @@ export function Button({
   }));
 
   const isDisabled = disabled || loading;
+  const hasFlex1 = /\bflex-1\b/.test(className);
 
   return (
-    <Animated.View style={[animatedStyle, style]}>
+    <Animated.View style={[hasFlex1 ? { flex: 1 } : undefined, animatedStyle, style]}>
       <Pressable
         onPress={onPress}
         disabled={isDisabled}
@@ -59,7 +60,7 @@ export function Button({
         onPressOut={() => {
           scale.value = withSpring(1, { damping: 18, stiffness: 320 });
         }}
-        className={`flex-row items-center justify-center rounded-2xl px-5 py-3.5 ${containerVariants[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
+        className={`min-h-[48px] flex-row items-center justify-center rounded-2xl px-4 py-3 ${containerVariants[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
       >
         {loading ? (
           <ActivityIndicator
@@ -67,9 +68,11 @@ export function Button({
             color={variant === 'primary' || variant === 'danger' ? '#FFFFFF' : '#16A36A'}
           />
         ) : (
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center justify-center gap-2">
             {icon}
-            <Text className={textVariants[variant]}>{label}</Text>
+            <Text className={textVariants[variant]} numberOfLines={1}>
+              {label}
+            </Text>
           </View>
         )}
       </Pressable>

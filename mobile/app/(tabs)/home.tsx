@@ -96,19 +96,19 @@ export default function HomeScreen() {
         }
       >
         {/* Header */}
-        <View className="flex-row items-center justify-between mb-5">
-          <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center justify-between gap-3 mb-5">
+          <View className="flex-row items-center gap-3 flex-1">
             <BrandLogo size={42} />
-            <View>
-              <AppText variant="caption" muted>
+            <View className="flex-1">
+              <AppText variant="caption" muted numberOfLines={1}>
                 {getGreeting()}
               </AppText>
-              <AppText variant="title" className="text-2xl">
+              <AppText variant="title" className="text-2xl" numberOfLines={1}>
                 {firstName}
               </AppText>
             </View>
           </View>
-          <View className="flex-row items-center gap-2.5">
+          <View className="flex-row items-center gap-2.5 shrink-0">
             <Pressable
               onPress={() => router.push('/notifications')}
               className="relative h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520]"
@@ -144,7 +144,7 @@ export default function HomeScreen() {
             className="flex-1 p-3.5"
             onPress={() => router.push('/(tabs)/documents')}
           >
-            <AppText variant="caption" muted>
+            <AppText variant="caption" muted numberOfLines={1}>
               Documents
             </AppText>
             <AppText variant="title" className="mt-1 text-2xl">
@@ -155,8 +155,8 @@ export default function HomeScreen() {
             className="flex-1 p-3.5"
             onPress={() => router.push('/reminders')}
           >
-            <AppText variant="caption" muted>
-              Expiring soon
+            <AppText variant="caption" muted numberOfLines={1}>
+              Expiring
             </AppText>
             <AppText variant="title" className="mt-1 text-2xl text-[#D97706]">
               {stats.expiringSoon}
@@ -166,7 +166,7 @@ export default function HomeScreen() {
             className="flex-1 p-3.5"
             onPress={() => router.push('/(tabs)/documents')}
           >
-            <AppText variant="caption" muted>
+            <AppText variant="caption" muted numberOfLines={1}>
               Expired
             </AppText>
             <AppText variant="title" className="mt-1 text-2xl text-[#DC2626]">
@@ -179,19 +179,19 @@ export default function HomeScreen() {
         <View className="flex-row gap-3 mb-6">
           <Pressable
             onPress={() => router.push('/documents/scan')}
-            className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-[#16A36A] py-3.5"
+            className="flex-1 min-h-[50px] flex-row items-center justify-center gap-2 rounded-2xl bg-[#16A36A] px-3 py-3.5"
           >
             <Camera size={18} color="#FFFFFF" />
-            <AppText variant="label" className="text-white">
+            <AppText variant="label" className="text-white" numberOfLines={1}>
               Scan Doc
             </AppText>
           </Pressable>
           <Pressable
             onPress={() => router.push('/documents/upload')}
-            className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-[#E9F7EF] dark:bg-[#163426] py-3.5"
+            className="flex-1 min-h-[50px] flex-row items-center justify-center gap-2 rounded-2xl bg-[#E9F7EF] dark:bg-[#163426] px-3 py-3.5"
           >
             <Upload size={18} color={Colors.primary} />
-            <AppText variant="label" className="text-[#16A36A] dark:text-[#4ADE80]">
+            <AppText variant="label" className="text-[#16A36A] dark:text-[#4ADE80]" numberOfLines={1}>
               Upload File
             </AppText>
           </Pressable>
@@ -209,7 +209,8 @@ export default function HomeScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2.5 pb-2 mb-5"
+          className="mb-5"
+          contentContainerClassName="gap-2.5 py-1"
         >
           {categories.map((cat) => (
             <Pressable

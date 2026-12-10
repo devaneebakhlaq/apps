@@ -98,11 +98,13 @@ export default function UploadDocumentScreen() {
         return;
       }
 
-      // Normalize any gallery format (HEIC, WebP, PNG, content://) to a clean JPEG file.
+      // Normalize & resize gallery image so it stays fast and under Vercel's 4.5 MB payload limit.
+      const actions =
+        picked.width && picked.width > 1600 ? [{ resize: { width: 1600 } }] : [];
       const normalized = await ImageManipulator.manipulateAsync(
         picked.uri,
-        [],
-        { compress: 0.88, format: ImageManipulator.SaveFormat.JPEG },
+        actions,
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
       );
       const baseName = (picked.fileName || 'gallery-document').replace(/\.[^.]+$/, '');
       setAsset({

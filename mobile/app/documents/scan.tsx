@@ -42,12 +42,17 @@ export default function ScanDocumentScreen() {
   const capturePage = async () => {
     if (!cameraRef.current) return;
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85 });
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.8 });
       if (!photo?.uri) return;
+      const manipulated = await ImageManipulator.manipulateAsync(
+        photo.uri,
+        photo.width && photo.width > 1600 ? [{ resize: { width: 1600 } }] : [],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      );
       setPages((prev) => [
         ...prev,
         {
-          uri: photo.uri,
+          uri: manipulated.uri,
           name: `scan-page-${prev.length + 1}.jpg`,
           type: 'image/jpeg',
         },

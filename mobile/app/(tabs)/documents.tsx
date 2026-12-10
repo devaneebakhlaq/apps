@@ -103,7 +103,8 @@ export default function DocumentsVaultScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 pb-2"
+          className="mb-1.5"
+          contentContainerClassName="gap-2 py-1"
         >
           {EXPIRY_FILTERS.map((item) => {
             const active = expiryStatus === item.key;
