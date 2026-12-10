@@ -18,13 +18,15 @@
     "android": {
       "package": "com.pocketdocs.app",
       "adaptiveIcon": {
-        "backgroundColor": "#16A36A",
+        "backgroundColor": "#05090A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ]
@@ -38,7 +40,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#16A36A",
+          "backgroundColor": "#05090A",
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
@@ -48,7 +50,9 @@
       "expo-camera",
       "expo-document-picker",
       "expo-image-picker",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-font",
+      "expo-image"
     ],
     "extra": {
       "router": {
@@ -65,7 +69,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/f87fb155-0ff3-47fa-8cc4-bdbeb7237817"
+      "url": "https://u.expo.dev/06ee874f-bed6-4b11-bf95-266219bc29d1"
     }
   }
 }

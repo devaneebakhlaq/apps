@@ -1,34 +1,16 @@
 import { Tabs } from 'expo-router';
 import { FolderOpen, Home, Search, Sparkles, User } from 'lucide-react-native';
 import React from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/theme';
-import { useAppTheme } from '../../context/ThemeContext';
+import { GlassTabBar } from '../../components/ui/GlassTabBar';
 
 export default function TabsLayout() {
-  const { isDark, palette } = useAppTheme();
-  const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 8);
-
   return (
     <Tabs
+      tabBar={(props) => <GlassTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: palette.textMuted,
-        tabBarStyle: {
-          backgroundColor: palette.surface,
-          borderTopColor: palette.border,
-          height: 58 + bottomPad,
-          paddingBottom: bottomPad,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
         sceneStyle: {
-          backgroundColor: isDark ? Colors.dark.background : Colors.light.background,
+          backgroundColor: 'transparent',
         },
       }}
     >

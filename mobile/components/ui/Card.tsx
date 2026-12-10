@@ -1,17 +1,25 @@
+import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Pressable, View, type ViewProps, type ViewStyle } from 'react-native';
+import { Pressable, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
+import { Radius } from '../../constants/theme';
+import { GlassView } from './GlassView';
 
 type CardProps = ViewProps & {
   onPress?: () => void;
   delay?: number;
   className?: string;
   containerStyle?: ViewStyle;
+  radius?: number;
+  padding?: number;
+  useBlur?: boolean;
+  borderColor?: string;
+  gradientColors?: readonly [string, string, ...string[]];
 };
 
 export function Card({
@@ -19,8 +27,12 @@ export function Card({
   delay = 0,
   className = '',
   containerStyle,
+  radius = Radius.xl,
+  padding = 16,
+  useBlur = true,
+  borderColor,
+  gradientColors,
   children,
-  ...props
 }: CardProps) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
@@ -29,41 +41,49 @@ export function Card({
 
   const hasFlex1 = /\bflex-1\b/.test(className);
   const outerFlex = hasFlex1 ? { flex: 1 } : undefined;
-  const hasCustomBg = /\bbg-/.test(className);
-  const baseSurface = hasCustomBg
-    ? 'rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] p-4'
-    : 'rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4';
+
+  const glassContent = (
+    <GlassView
+      radius={radius}
+      padding={padding}
+      useBlur={useBlur}
+      borderColor={borderColor}
+      gradientColors={gradientColors}
+      className={className}
+    >
+      {children}
+    </GlassView>
+  );
 
   if (!onPress) {
     return (
       <Animated.View
-        entering={FadeInDown.duration(220).delay(delay)}
+        entering={FadeInDown.springify().damping(18).delay(delay)}
         style={[outerFlex, containerStyle]}
       >
-        <View className={`${baseSurface} ${className}`} {...props}>
-          {children}
-        </View>
+        {glassContent}
       </Animated.View>
     );
   }
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(220).delay(delay)}
+      entering={FadeInDown.springify().damping(18).delay(delay)}
       style={[outerFlex, animatedStyle, containerStyle]}
     >
       <Pressable
-        onPress={onPress}
+        onPress={() => {
+          void Haptics.selectionAsync().catch(() => undefined);
+          onPress();
+        }}
         onPressIn={() => {
-          scale.value = withSpring(0.985, { damping: 18, stiffness: 320 });
+          scale.value = withSpring(0.97, { damping: 15, stiffness: 320 });
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 18, stiffness: 320 });
+          scale.value = withSpring(1, { damping: 15, stiffness: 320 });
         }}
-        className={`${baseSurface} ${className}`}
-        {...props}
       >
-        {children}
+        {glassContent}
       </Pressable>
     </Animated.View>
   );

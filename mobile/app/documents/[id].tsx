@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -19,9 +20,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { Chip } from '../../components/ui/Chip';
+import { GlassView } from '../../components/ui/GlassView';
+import { IconBadge } from '../../components/ui/IconBadge';
 import { SkeletonBox } from '../../components/ui/Skeleton';
 import { AppText } from '../../components/ui/Text';
 import { Colors, formatBytes, getExpiryBadge } from '../../constants/theme';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { api, ApiError, type DocumentDetail, type Reminder } from '../../services/api';
 import { safeGoBack } from '../../utils/navigation';
 
@@ -35,6 +41,11 @@ const PRESETS: Array<{ key: '30_days' | '15_days' | '7_days' | '1_day' | 'on_dat
 
 export default function DocumentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { isDark } = useAppTheme();
+  const { showToast } = useToast();
+  const palette = isDark ? Colors.dark : Colors.light;
+  const accent = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
   const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reminders, setReminders] = useState<Reminder[]>([]);
@@ -86,6 +97,7 @@ export default function DocumentDetailScreen() {
     try {
       const { summary } = await api.documents.regenerateSummary(doc.id);
       setDoc((prev) => (prev ? { ...prev, aiSummary: summary } : prev));
+      showToast({ title: 'Summary updated', message: 'AI summary regenerated.', tone: 'emerald' });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not regenerate summary');
     } finally {
@@ -98,6 +110,7 @@ export default function DocumentDetailScreen() {
     setBusy(preset);
     try {
       await api.reminders.createPresets(doc.id, [preset]);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not add reminder');
@@ -151,7 +164,7 @@ export default function DocumentDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714] px-5 pt-4 gap-4">
+      <SafeAreaView className="flex-1 bg-transparent px-5 pt-4 gap-4">
         <SkeletonBox className="h-8 w-40" />
         <SkeletonBox className="h-56 w-full" />
         <SkeletonBox className="h-32 w-full" />
@@ -161,7 +174,7 @@ export default function DocumentDetailScreen() {
 
   if (!doc) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-[#F8FAFC] dark:bg-[#101714] px-6 gap-4">
+      <SafeAreaView className="flex-1 items-center justify-center bg-transparent px-6 gap-4">
         <AppText variant="heading">{error ?? 'Document not found'}</AppText>
         <Button label="Go Back" onPress={() => safeGoBack('/(tabs)/documents')} />
       </SafeAreaView>
@@ -172,30 +185,36 @@ export default function DocumentDetailScreen() {
   const isImage = doc.mimeType.startsWith('image/');
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
+    <SafeAreaView className="flex-1 bg-transparent">
       <View className="flex-row items-center justify-between px-5 py-3">
         <Pressable onPress={() => safeGoBack('/(tabs)/documents')} hitSlop={8}>
-          <ArrowLeft size={22} color={Colors.primary} />
+          <GlassView radius={14} contentStyle={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={20} color={accent} />
+          </GlassView>
         </Pressable>
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-2.5">
           <Pressable onPress={() => void handleShare()} hitSlop={8}>
-            <Share2 size={20} color={Colors.primary} />
+            <GlassView radius={14} contentStyle={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+              <Share2 size={18} color={accent} />
+            </GlassView>
           </Pressable>
           <Pressable onPress={() => router.push(`/documents/edit/${doc.id}`)} hitSlop={8}>
-            <Edit3 size={20} color={Colors.primary} />
+            <GlassView radius={14} contentStyle={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+              <Edit3 size={18} color={accent} />
+            </GlassView>
           </Pressable>
           <Pressable onPress={confirmDelete} hitSlop={8}>
-            <Trash2 size={20} color="#DC2626" />
+            <GlassView radius={14} borderColor="rgba(251,113,133,0.35)" contentStyle={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+              <Trash2 size={18} color={Colors.status.expired} />
+            </GlassView>
           </Pressable>
         </View>
       </View>
 
       <ScrollView contentContainerClassName="px-5 pb-12 gap-4">
         <View>
-          <AppText variant="title" className="text-2xl">
-            {doc.title}
-          </AppText>
-          <View className="mt-2 flex-row flex-wrap items-center gap-2">
+          <AppText variant="title">{doc.title}</AppText>
+          <View className="mt-2.5 flex-row flex-wrap items-center gap-2">
             <Badge label={expiry.label} tone={expiry.tone} />
             <Badge label={formatBytes(doc.fileSize)} tone="neutral" />
             {doc.processingStatus === 'processing' ? (
@@ -205,59 +224,59 @@ export default function DocumentDetailScreen() {
         </View>
 
         {error ? (
-          <View className="rounded-xl bg-[#FEE2E2] p-3">
-            <AppText variant="caption" className="text-[#DC2626]">
+          <View className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/15 p-3">
+            <AppText variant="caption" style={{ color: Colors.status.expired }}>
               {error}
             </AppText>
           </View>
         ) : null}
 
         {doc.processingStatus === 'failed' ? (
-          <Card className="border-[#FCA5A5] bg-[#FEE2E2] dark:bg-[#451A1A] gap-3">
-            <AppText variant="subtitle" className="text-[#DC2626] dark:text-[#FCA5A5]">
-              AI extraction failed
-            </AppText>
-            <AppText variant="caption" className="text-[#991B1B] dark:text-[#FECACA]">
-              {doc.processingError ?? 'The document could not be analyzed.'}
-            </AppText>
-            <Button
-              label="Retry Extraction"
-              loading={busy === 'retry'}
-              onPress={() => void handleRetry()}
-              icon={<RefreshCw size={16} color="#FFFFFF" />}
-            />
+          <Card borderColor="rgba(251,113,133,0.4)">
+            <View className="gap-3">
+              <AppText variant="subtitle" style={{ color: Colors.status.expired }}>
+                AI extraction failed
+              </AppText>
+              <AppText variant="caption" muted>
+                {doc.processingError ?? 'The document could not be analyzed.'}
+              </AppText>
+              <Button
+                label="Retry Extraction"
+                loading={busy === 'retry'}
+                onPress={() => void handleRetry()}
+                icon={<RefreshCw size={16} color="#04130D" />}
+              />
+            </View>
           </Card>
         ) : null}
 
         {doc.processingStatus === 'completed' && !doc.extractionConfirmed ? (
-          <Card className="border-[#16A36A] bg-[#E9F7EF] dark:bg-[#163426] flex-row items-center justify-between gap-3">
-            <View className="flex-1">
-              <AppText variant="subtitle" className="text-[#16A36A] dark:text-[#4ADE80]">
-                Review extracted fields
-              </AppText>
-              <AppText variant="caption" muted>
-                Confirm or adjust AI-detected dates and numbers.
-              </AppText>
+          <Card borderColor="rgba(52,211,153,0.4)">
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1">
+                <AppText variant="subtitle" style={{ color: accent }}>
+                  Review extracted fields
+                </AppText>
+                <AppText variant="caption" muted>
+                  Confirm or adjust AI-detected dates and numbers.
+                </AppText>
+              </View>
+              <Chip label="Review" active onPress={() => router.push(`/documents/edit/${doc.id}`)} />
             </View>
-            <Button
-              label="Review"
-              onPress={() => router.push(`/documents/edit/${doc.id}`)}
-              className="px-4 py-2"
-            />
           </Card>
         ) : null}
 
         {/* File Preview */}
-        <Card className="p-3">
+        <GlassView radius={24} padding={12}>
           {isImage && previewUrl ? (
             <Image
               source={{ uri: previewUrl }}
-              className="h-64 w-full rounded-xl bg-black/5"
+              className="h-64 w-full rounded-2xl bg-black/10"
               resizeMode="contain"
             />
           ) : (
             <View className="items-center py-6 gap-3">
-              <FileText size={36} color={Colors.primary} />
+              <IconBadge icon={<FileText size={28} color={accent} />} size={60} glow />
               <AppText variant="subtitle" numberOfLines={1}>
                 {doc.fileName}
               </AppText>
@@ -265,113 +284,120 @@ export default function DocumentDetailScreen() {
                 <Button
                   label="Open Authorized File"
                   variant="secondary"
-                  icon={<ExternalLink size={16} color={Colors.primary} />}
+                  icon={<ExternalLink size={16} color={accent} />}
                   onPress={() => void Linking.openURL(previewUrl)}
                 />
               ) : null}
             </View>
           )}
-        </Card>
+        </GlassView>
 
         {/* AI Summary */}
-        <Card className="gap-2.5">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-1.5">
-              <Sparkles size={16} color={Colors.primary} />
-              <AppText variant="subtitle">AI Summary</AppText>
+        <Card>
+          <View className="gap-2.5">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1.5">
+                <Sparkles size={16} color={accent} />
+                <AppText variant="subtitle">AI Summary</AppText>
+              </View>
+              <Pressable onPress={() => void handleSummary()} disabled={busy === 'summary'}>
+                <AppText variant="caption" style={{ color: accent }}>
+                  {busy === 'summary' ? 'Refreshing...' : 'Regenerate'}
+                </AppText>
+              </Pressable>
             </View>
-            <Pressable onPress={() => void handleSummary()} disabled={busy === 'summary'}>
-              <AppText variant="caption" className="text-[#16A36A] font-semibold">
-                {busy === 'summary' ? 'Refreshing...' : 'Regenerate'}
-              </AppText>
-            </Pressable>
+            <AppText variant="body" muted>
+              {doc.aiSummary ?? doc.description ?? 'No summary generated yet.'}
+            </AppText>
           </View>
-          <AppText variant="body" muted>
-            {doc.aiSummary ?? doc.description ?? 'No summary generated yet.'}
-          </AppText>
         </Card>
 
         {/* Extracted Fields */}
-        <Card className="gap-2.5">
-          <AppText variant="subtitle">Document Details</AppText>
-          {[
-            ['Type', doc.documentType],
-            ['Owner', doc.ownerName],
-            ['Issuing Authority', doc.issuingAuthority],
-            ['Reference Number', doc.referenceNumber],
-            ['Issue Date', doc.issueDate],
-            ['Expiry Date', doc.expiryDate],
-            ['Notes', doc.notes],
-          ].map(([label, val]) =>
-            val ? (
-              <View key={label} className="flex-row justify-between gap-4 border-b border-[#F1F5F9] dark:border-[#22302A] pb-2">
-                <AppText variant="caption" muted>
-                  {label}
-                </AppText>
-                <AppText variant="label" className="text-right flex-1">
-                  {val}
-                </AppText>
-              </View>
-            ) : null,
-          )}
+        <Card>
+          <View className="gap-3">
+            <AppText variant="subtitle">Document Details</AppText>
+            {[
+              ['Type', doc.documentType],
+              ['Owner', doc.ownerName],
+              ['Issuing Authority', doc.issuingAuthority],
+              ['Reference Number', doc.referenceNumber],
+              ['Issue Date', doc.issueDate],
+              ['Expiry Date', doc.expiryDate],
+              ['Notes', doc.notes],
+            ].map(([label, val]) =>
+              val ? (
+                <View
+                  key={label}
+                  style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 8 }}
+                  className="flex-row justify-between gap-4"
+                >
+                  <AppText variant="caption" muted>
+                    {label}
+                  </AppText>
+                  <AppText variant="label" className="text-right flex-1">
+                    {val}
+                  </AppText>
+                </View>
+              ) : null,
+            )}
+          </View>
         </Card>
 
         {doc.keyInformation.length > 0 ? (
-          <Card className="gap-2">
-            <AppText variant="subtitle">Key Information</AppText>
-            {doc.keyInformation.map((item, idx) => (
-              <AppText key={`${idx}-${item}`} variant="caption" muted>
-                • {item}
-              </AppText>
-            ))}
+          <Card>
+            <View className="gap-2">
+              <AppText variant="subtitle">Key Information</AppText>
+              {doc.keyInformation.map((item, idx) => (
+                <AppText key={`${idx}-${item}`} variant="caption" muted>
+                  • {item}
+                </AppText>
+              ))}
+            </View>
           </Card>
         ) : null}
 
         {/* Reminders */}
-        <Card className="gap-3">
-          <View className="flex-row items-center gap-2">
-            <BellPlus size={18} color={Colors.primary} />
-            <AppText variant="subtitle">Expiry Reminders</AppText>
-          </View>
-          {doc.expiryDate ? (
-            <View className="flex-row flex-wrap gap-2">
-              {PRESETS.map((preset) => (
-                <Pressable
-                  key={preset.key}
-                  onPress={() => void handleAddPreset(preset.key)}
-                  className="rounded-full bg-[#E9F7EF] dark:bg-[#163426] px-3 py-1.5"
-                >
-                  <AppText variant="caption" className="text-[#16A36A] dark:text-[#4ADE80] font-semibold">
-                    + {preset.label}
-                  </AppText>
-                </Pressable>
-              ))}
+        <Card>
+          <View className="gap-3">
+            <View className="flex-row items-center gap-2">
+              <BellPlus size={18} color={accent} />
+              <AppText variant="subtitle">Expiry Reminders</AppText>
             </View>
-          ) : (
-            <AppText variant="caption" muted>
-              Add an expiry date in Edit to enable reminder presets.
-            </AppText>
-          )}
-          {reminders.map((rem) => (
-            <View
-              key={rem.id}
-              className="flex-row items-center justify-between rounded-xl bg-[#F8FAFC] dark:bg-[#22302A] px-3 py-2"
-            >
-              <AppText variant="caption">
-                {new Date(rem.reminderDate).toLocaleString()} ({rem.status})
+            {doc.expiryDate ? (
+              <View className="flex-row flex-wrap gap-2">
+                {PRESETS.map((preset) => (
+                  <Chip
+                    key={preset.key}
+                    label={`+ ${preset.label}`}
+                    onPress={() => void handleAddPreset(preset.key)}
+                  />
+                ))}
+              </View>
+            ) : (
+              <AppText variant="caption" muted>
+                Add an expiry date in Edit to enable reminder presets.
               </AppText>
-              <Pressable
-                onPress={async () => {
-                  await api.reminders.remove(rem.id);
-                  await load();
-                }}
-              >
-                <AppText variant="caption" className="text-[#DC2626]">
-                  Remove
-                </AppText>
-              </Pressable>
-            </View>
-          ))}
+            )}
+            {reminders.map((rem) => (
+              <GlassView key={rem.id} radius={14} padding={10} useBlur={false}>
+                <View className="flex-row items-center justify-between gap-2">
+                  <AppText variant="caption" className="flex-1">
+                    {new Date(rem.reminderDate).toLocaleString()} ({rem.status})
+                  </AppText>
+                  <Pressable
+                    onPress={async () => {
+                      await api.reminders.remove(rem.id);
+                      await load();
+                    }}
+                  >
+                    <AppText variant="caption" style={{ color: Colors.status.expired }}>
+                      Remove
+                    </AppText>
+                  </Pressable>
+                </View>
+              </GlassView>
+            ))}
+          </View>
         </Card>
       </ScrollView>
     </SafeAreaView>

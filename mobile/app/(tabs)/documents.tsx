@@ -1,16 +1,20 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList } from '@shopify/flash-list';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { FolderOpen, Plus, Search, X } from 'lucide-react-native';
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddDocumentSheet } from '../../components/AddDocumentSheet';
 import { DocumentCard } from '../../components/DocumentCard';
+import { Chip } from '../../components/ui/Chip';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Input } from '../../components/ui/Input';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { DocumentSkeleton } from '../../components/ui/Skeleton';
-import { AppText } from '../../components/ui/Text';
-import { Colors } from '../../constants/theme';
+import { Colors, formatBytes, Gradients } from '../../constants/theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { api, type Category, type DocumentSummary } from '../../services/api';
 
@@ -25,7 +29,9 @@ const EXPIRY_FILTERS: Array<{ key: ExpiryFilter; label: string }> = [
 
 export default function DocumentsVaultScreen() {
   const params = useLocalSearchParams<{ categoryId?: string }>();
-  const { palette } = useAppTheme();
+  const { isDark } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const palette = isDark ? Colors.dark : Colors.light;
   const sheetRef = useRef<BottomSheetModal>(null);
 
   const [loading, setLoading] = useState(true);
@@ -35,10 +41,11 @@ export default function DocumentsVaultScreen() {
   const [expiryStatus, setExpiryStatus] = useState<ExpiryFilter>('any');
   const [categories, setCategories] = useState<Category[]>([]);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [usage, setUsage] = useState<{ documents: number; bytes: number } | null>(null);
 
   const loadVault = useCallback(async () => {
     try {
-      const [catsRes, docsRes] = await Promise.all([
+      const [catsRes, docsRes, usageRes] = await Promise.all([
         api.categories.list(),
         api.documents.list({
           q: query.trim() || undefined,
@@ -47,9 +54,11 @@ export default function DocumentsVaultScreen() {
           page: 1,
           pageSize: 50,
         }),
+        api.users.storageUsage().catch(() => null),
       ]);
       setCategories(catsRes.data);
       setDocuments(docsRes.data);
+      if (usageRes) setUsage(usageRes);
     } catch {
       // keep existing items on transient failure
     } finally {
@@ -67,107 +76,103 @@ export default function DocumentsVaultScreen() {
     }, [loadVault, params.categoryId]),
   );
 
-  return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]" edges={['top']}>
-      <View className="px-5 pt-3 pb-2">
-        <View className="flex-row items-center justify-between mb-3">
-          <AppText variant="title" className="text-2xl">
-            Document Vault
-          </AppText>
-          <Pressable
-            onPress={() => sheetRef.current?.present()}
-            className="h-10 w-10 items-center justify-center rounded-2xl bg-[#16A36A]"
-          >
-            <Plus size={20} color="#FFFFFF" />
-          </Pressable>
-        </View>
+  const subtitle = usage
+    ? `${usage.documents} document${usage.documents === 1 ? '' : 's'} · ${formatBytes(usage.bytes)}`
+    : undefined;
 
-        <View className="flex-row items-center rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] px-3.5 py-2.5 mb-3">
-          <Search size={18} color={palette.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => void loadVault()}
-            placeholder="Search title, issuer, owner, or text..."
-            placeholderTextColor={palette.textMuted}
-            returnKeyType="search"
-            className="ml-2.5 flex-1 text-base text-[#17221D] dark:text-[#F1F5F3]"
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <X size={16} color={palette.textMuted} />
+  return (
+    <SafeAreaView className="flex-1 bg-transparent" edges={['top']}>
+      <View className="px-5 pt-3 pb-2">
+        <ScreenHeader
+          title="Vault"
+          subtitle={subtitle}
+          rightAction={
+            <Pressable
+              accessibilityLabel="Add document"
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+                sheetRef.current?.present();
+              }}
+              style={{
+                width: 50,
+                height: 50,
+                borderRadius: 17,
+                overflow: 'hidden',
+                alignItems: 'center',
+                justifyContent: 'center',
+                shadowColor: Colors.primary,
+                shadowOpacity: 0.4,
+                shadowRadius: 16,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 6,
+              }}
+            >
+              <LinearGradient
+                colors={Gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Plus size={22} color="#04130D" strokeWidth={2.5} />
             </Pressable>
-          ) : null}
-        </View>
+          }
+        />
+
+        <Input
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => void loadVault()}
+          placeholder="Search title, issuer, owner, or text..."
+          returnKeyType="search"
+          height={50}
+          radius={18}
+          containerClassName="mb-3"
+          leftIcon={<Search size={18} color={palette.textMuted} />}
+          rightSlot={
+            query ? (
+              <Pressable onPress={() => setQuery('')} hitSlop={8}>
+                <X size={16} color={palette.textMuted} />
+              </Pressable>
+            ) : null
+          }
+        />
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          className="mb-1.5"
-          contentContainerClassName="gap-2 py-1"
+          className="mb-2"
+          contentContainerClassName="gap-2 py-0.5"
         >
-          {EXPIRY_FILTERS.map((item) => {
-            const active = expiryStatus === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => setExpiryStatus(item.key)}
-                className={`rounded-full px-3.5 py-1.5 ${
-                  active
-                    ? 'bg-[#16A36A]'
-                    : 'border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520]'
-                }`}
-              >
-                <AppText
-                  variant="caption"
-                  className={active ? 'text-white font-semibold' : 'font-medium'}
-                >
-                  {item.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
+          {EXPIRY_FILTERS.map((item) => (
+            <Chip
+              key={item.key}
+              label={item.label}
+              active={expiryStatus === item.key}
+              onPress={() => setExpiryStatus(item.key)}
+            />
+          ))}
         </ScrollView>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 pt-1 pb-2"
+          className="mb-1"
+          contentContainerClassName="gap-2 py-0.5"
         >
-          <Pressable
+          <Chip
+            label="All categories"
+            active={!categoryId}
             onPress={() => setCategoryId(undefined)}
-            className={`rounded-full px-3 py-1 ${
-              !categoryId
-                ? 'bg-[#E9F7EF] dark:bg-[#163426]'
-                : 'bg-transparent border border-[#E2E8F0] dark:border-[#2B3A33]'
-            }`}
-          >
-            <AppText
-              variant="caption"
-              className={!categoryId ? 'text-[#16A36A] font-semibold' : ''}
-            >
-              All categories
-            </AppText>
-          </Pressable>
+          />
           {categories.map((cat) => {
             const active = categoryId === cat.id;
             return (
-              <Pressable
+              <Chip
                 key={cat.id}
+                label={cat.name}
+                active={active}
                 onPress={() => setCategoryId(active ? undefined : cat.id)}
-                className={`rounded-full px-3 py-1 ${
-                  active
-                    ? 'bg-[#E9F7EF] dark:bg-[#163426]'
-                    : 'bg-transparent border border-[#E2E8F0] dark:border-[#2B3A33]'
-                }`}
-              >
-                <AppText
-                  variant="caption"
-                  className={active ? 'text-[#16A36A] font-semibold' : ''}
-                >
-                  {cat.name}
-                </AppText>
-              </Pressable>
+              />
             );
           })}
         </ScrollView>
@@ -183,7 +188,7 @@ export default function DocumentsVaultScreen() {
         ) : documents.length === 0 ? (
           <View className="pt-6">
             <EmptyState
-              icon={<FolderOpen size={26} color={Colors.primary} />}
+              icon={<FolderOpen size={30} color={isDark ? Colors.primaryBright : Colors.primaryPressed} />}
               title="No matching documents"
               description="Try clearing a filter or scan a new document into your vault."
               actionLabel="Add document"
@@ -195,7 +200,7 @@ export default function DocumentsVaultScreen() {
             data={documents}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingTop: 6, paddingBottom: 28 }}
+            contentContainerStyle={{ paddingTop: 6, paddingBottom: 112 + insets.bottom }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

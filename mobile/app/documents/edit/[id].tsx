@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -7,10 +8,14 @@ import { z } from 'zod';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { Chip } from '../../../components/ui/Chip';
+import { GlassView } from '../../../components/ui/GlassView';
 import { Input } from '../../../components/ui/Input';
 import { SkeletonBox } from '../../../components/ui/Skeleton';
 import { AppText } from '../../../components/ui/Text';
 import { Colors } from '../../../constants/theme';
+import { useAppTheme } from '../../../context/ThemeContext';
+import { useToast } from '../../../context/ToastContext';
 import { api, ApiError, type Category, type DocumentDetail } from '../../../services/api';
 import { safeGoBack } from '../../../utils/navigation';
 
@@ -33,6 +38,10 @@ const editSchema = z.object({
 
 export default function EditDocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { isDark } = useAppTheme();
+  const { showToast } = useToast();
+  const accent = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
   const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +117,8 @@ export default function EditDocumentScreen() {
         notes: parsed.data.notes || null,
         confirmExtraction: true,
       });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      showToast({ title: 'Saved', message: 'Document details updated.', tone: 'emerald' });
       router.replace(`/documents/${doc.id}`);
     } catch (err) {
       setErrors({ form: err instanceof ApiError ? err.message : 'Could not save changes' });
@@ -118,7 +129,7 @@ export default function EditDocumentScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714] px-5 pt-4 gap-4">
+      <SafeAreaView className="flex-1 bg-transparent px-5 pt-4 gap-4">
         <SkeletonBox className="h-8 w-44" />
         <SkeletonBox className="h-14 w-full" />
         <SkeletonBox className="h-14 w-full" />
@@ -135,26 +146,30 @@ export default function EditDocumentScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
+    <SafeAreaView className="flex-1 bg-transparent">
       <View className="flex-row items-center justify-between px-5 py-3">
         <Pressable onPress={() => safeGoBack('/(tabs)/documents')} hitSlop={8}>
-          <ArrowLeft size={22} color={Colors.primary} />
+          <GlassView radius={14} contentStyle={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={20} color={accent} />
+          </GlassView>
         </Pressable>
         <AppText variant="heading">Review & Edit</AppText>
-        <View className="w-6" />
+        <View className="w-10" />
       </View>
 
       <ScrollView contentContainerClassName="px-5 pb-12 gap-4">
         {doc?.processingStatus === 'completed' && !doc.extractionConfirmed ? (
-          <Card className="bg-[#E9F7EF] dark:bg-[#163426] border-[#16A36A] flex-row items-center gap-3">
-            <Sparkles size={20} color={Colors.primary} />
-            <AppText variant="caption" className="flex-1 text-[#17221D] dark:text-[#F1F5F3]">
-              Verify the AI-extracted fields below and tap Confirm & Save.
-            </AppText>
+          <Card borderColor="rgba(52,211,153,0.4)">
+            <View className="flex-row items-center gap-3">
+              <Sparkles size={20} color={accent} />
+              <AppText variant="caption" className="flex-1">
+                Verify the AI-extracted fields below and tap Confirm & Save.
+              </AppText>
+            </View>
           </Card>
         ) : null}
 
-        <View className="gap-1">
+        <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <AppText variant="label">Title</AppText>
             {confidenceBadge('title')}
@@ -164,29 +179,22 @@ export default function EditDocumentScreen() {
 
         <View className="gap-2">
           <AppText variant="label">Category</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 py-0.5">
             {categories.map((cat) => {
               const active = categoryId === cat.id;
               return (
-                <Pressable
+                <Chip
                   key={cat.id}
+                  label={cat.name}
+                  active={active}
                   onPress={() => setCategoryId(active ? null : cat.id)}
-                  className={`rounded-full px-3.5 py-2 ${
-                    active
-                      ? 'bg-[#16A36A]'
-                      : 'border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520]'
-                  }`}
-                >
-                  <AppText variant="caption" className={active ? 'text-white font-semibold' : ''}>
-                    {cat.name}
-                  </AppText>
-                </Pressable>
+                />
               );
             })}
           </ScrollView>
         </View>
 
-        <View className="gap-1">
+        <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <AppText variant="label">Document Type</AppText>
             {confidenceBadge('documentType')}
@@ -198,7 +206,7 @@ export default function EditDocumentScreen() {
           />
         </View>
 
-        <View className="gap-1">
+        <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <AppText variant="label">Owner Name</AppText>
             {confidenceBadge('ownerName')}
@@ -206,7 +214,7 @@ export default function EditDocumentScreen() {
           <Input placeholder="Full name on document" value={ownerName} onChangeText={setOwnerName} />
         </View>
 
-        <View className="gap-1">
+        <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <AppText variant="label">Issuing Authority</AppText>
             {confidenceBadge('issuingAuthority')}
@@ -218,7 +226,7 @@ export default function EditDocumentScreen() {
           />
         </View>
 
-        <View className="gap-1">
+        <View className="gap-1.5">
           <View className="flex-row items-center justify-between">
             <AppText variant="label">Reference Number</AppText>
             {confidenceBadge('referenceNumber')}
@@ -231,7 +239,7 @@ export default function EditDocumentScreen() {
         </View>
 
         <View className="flex-row gap-3">
-          <View className="flex-1 gap-1">
+          <View className="flex-1 gap-1.5">
             <View className="flex-row items-center justify-between">
               <AppText variant="label">Issue Date</AppText>
               {confidenceBadge('issueDate')}
@@ -243,7 +251,7 @@ export default function EditDocumentScreen() {
               error={errors.issueDate}
             />
           </View>
-          <View className="flex-1 gap-1">
+          <View className="flex-1 gap-1.5">
             <View className="flex-row items-center justify-between">
               <AppText variant="label">Expiry Date</AppText>
               {confidenceBadge('expiryDate')}
@@ -263,12 +271,12 @@ export default function EditDocumentScreen() {
           value={notes}
           onChangeText={setNotes}
           multiline
-          numberOfLines={3}
+          height={90}
         />
 
         {errors.form ? (
-          <View className="rounded-xl border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
-            <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
+          <View className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/15 p-3">
+            <AppText variant="caption" style={{ color: Colors.status.expired }}>
               {errors.form}
             </AppText>
           </View>
@@ -277,7 +285,7 @@ export default function EditDocumentScreen() {
         <Button
           label={doc?.extractionConfirmed ? 'Save Changes' : 'Confirm & Save'}
           loading={saving}
-          icon={<CheckCircle2 size={18} color="#FFFFFF" />}
+          icon={<CheckCircle2 size={18} color="#04130D" />}
           onPress={() => void onSave()}
         />
       </ScrollView>

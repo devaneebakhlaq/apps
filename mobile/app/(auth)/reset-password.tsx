@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
+import { BrandLogo } from '../../components/BrandLogo';
 import { Button } from '../../components/ui/Button';
+import { GlassView } from '../../components/ui/GlassView';
 import { Input } from '../../components/ui/Input';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
+import { useAppTheme } from '../../context/ThemeContext';
 import { api, ApiError } from '../../services/api';
 
 const resetSchema = z
@@ -23,6 +26,10 @@ const resetSchema = z
 
 export default function ResetPasswordScreen() {
   const params = useLocalSearchParams<{ token?: string }>();
+  const { isDark } = useAppTheme();
+  const palette = isDark ? Colors.dark : Colors.light;
+  const accent = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
   const [token, setToken] = useState(params.token ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -55,58 +62,67 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
-      <ScrollView contentContainerClassName="flex-grow justify-center px-6 py-8 gap-4">
-        <AppText variant="title">Set new password</AppText>
-        <AppText variant="body" muted>
-          Choose a strong new password for your PocketDocs account.
-        </AppText>
+    <SafeAreaView className="flex-1 bg-transparent">
+      <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-8 gap-5">
+        <View className="items-center gap-2.5">
+          <BrandLogo size={56} />
+          <AppText variant="title" className="text-center mt-1">
+            Set new password
+          </AppText>
+          <AppText variant="body" muted className="text-center">
+            Choose a strong new password for your PocketDocs account.
+          </AppText>
+        </View>
 
-        <Input
-          label="Reset token"
-          placeholder="Paste token from reset link"
-          value={token}
-          onChangeText={setToken}
-          autoCapitalize="none"
-          leftIcon={<KeyRound size={18} color={Colors.light.textMuted} />}
-          error={errors.token}
-        />
-        <Input
-          label="New password"
-          placeholder="At least 8 characters"
-          value={password}
-          onChangeText={setPassword}
-          isPassword
-          leftIcon={<Lock size={18} color={Colors.light.textMuted} />}
-          error={errors.password}
-        />
-        <Input
-          label="Confirm password"
-          placeholder="Re-enter password"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          isPassword
-          leftIcon={<Lock size={18} color={Colors.light.textMuted} />}
-          error={errors.confirmPassword}
-        />
+        <GlassView radius={28} padding={20}>
+          <View className="gap-4">
+            <Input
+              label="Reset token"
+              placeholder="Paste token from reset link"
+              value={token}
+              onChangeText={setToken}
+              autoCapitalize="none"
+              leftIcon={<KeyRound size={18} color={palette.textMuted} />}
+              error={errors.token}
+            />
+            <Input
+              label="New password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChangeText={setPassword}
+              isPassword
+              leftIcon={<Lock size={18} color={palette.textMuted} />}
+              error={errors.password}
+            />
+            <Input
+              label="Confirm password"
+              placeholder="Re-enter password"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              isPassword
+              leftIcon={<Lock size={18} color={palette.textMuted} />}
+              error={errors.confirmPassword}
+            />
 
-        {errors.form ? (
-          <View className="rounded-xl bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
-            <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
-              {errors.form}
-            </AppText>
+            {errors.form ? (
+              <View className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/15 p-3">
+                <AppText variant="caption" style={{ color: Colors.status.expired }}>
+                  {errors.form}
+                </AppText>
+              </View>
+            ) : null}
+
+            {success ? (
+              <View className="rounded-2xl border border-[#34D399]/35 bg-[#34D399]/15 p-3">
+                <AppText variant="caption" style={{ color: accent }}>
+                  {success}
+                </AppText>
+              </View>
+            ) : null}
+
+            <Button label="Update Password" onPress={onSubmit} loading={loading} />
           </View>
-        ) : null}
-
-        {success ? (
-          <View className="rounded-xl bg-[#E9F7EF] dark:bg-[#163426] p-3">
-            <AppText variant="caption" className="text-[#16A36A] dark:text-[#4ADE80]">
-              {success}
-            </AppText>
-          </View>
-        ) : null}
-
-        <Button label="Update Password" onPress={onSubmit} loading={loading} />
+        </GlassView>
       </ScrollView>
     </SafeAreaView>
   );

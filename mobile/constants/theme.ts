@@ -1,34 +1,70 @@
 export const Colors = {
-  primary: '#16A36A',
-  primaryPressed: '#128556',
-  secondary: '#E9F7EF',
-  secondaryDark: '#163426',
+  primary: '#10B981',
+  primaryBright: '#34D399',
+  primaryPressed: '#059669',
+  mint: '#6EE7B7',
+  teal: '#2DD4BF',
+  secondary: '#D1FAE5',
+  secondaryDark: 'rgba(52,211,153,0.14)',
   light: {
-    background: '#F8FAFC',
-    surface: '#FFFFFF',
-    surfaceMuted: '#F1F5F9',
-    text: '#17221D',
-    textMuted: '#758078',
-    border: '#E2E8F0',
+    background: '#EEF5F2',
+    surface: 'rgba(255,255,255,0.62)',
+    surfaceMuted: 'rgba(255,255,255,0.42)',
+    text: '#0B1F17',
+    textMuted: 'rgba(11,31,23,0.58)',
+    textFaint: 'rgba(11,31,23,0.38)',
+    border: 'rgba(255,255,255,0.90)',
   },
   dark: {
-    background: '#101714',
-    surface: '#1A2520',
-    surfaceMuted: '#22302A',
-    text: '#F1F5F3',
-    textMuted: '#9BA8A1',
-    border: '#2B3A33',
+    background: '#05090A',
+    surface: 'rgba(255,255,255,0.06)',
+    surfaceMuted: 'rgba(255,255,255,0.035)',
+    text: '#F2FBF7',
+    textMuted: 'rgba(226,240,234,0.58)',
+    textFaint: 'rgba(226,240,234,0.38)',
+    border: 'rgba(255,255,255,0.10)',
   },
   status: {
-    expired: '#DC2626',
-    expiredBg: '#FEE2E2',
-    expiring: '#D97706',
-    expiringBg: '#FEF3C7',
-    valid: '#16A36A',
-    validBg: '#E9F7EF',
-    processing: '#0284C7',
-    processingBg: '#E0F2FE',
+    expired: '#FB7185',
+    expiredBg: 'rgba(251,113,133,0.16)',
+    expiring: '#FBBF24',
+    expiringBg: 'rgba(251,191,36,0.16)',
+    valid: '#34D399',
+    validBg: 'rgba(52,211,153,0.14)',
+    processing: '#60A5FA',
+    processingBg: 'rgba(96,165,250,0.16)',
   },
+} as const;
+
+export const Gradients = {
+  primary: ['#3EE6A8', '#10B981', '#059669'],
+  primaryText: ['#6EE7B7', '#10B981'],
+  glassDark: ['rgba(255,255,255,0.085)', 'rgba(255,255,255,0.025)'],
+  glassLight: ['rgba(255,255,255,0.78)', 'rgba(255,255,255,0.48)'],
+  amberIcon: ['rgba(251,191,36,0.28)', 'rgba(251,191,36,0.06)'],
+  emeraldIcon: ['rgba(52,211,153,0.22)', 'rgba(45,212,191,0.08)'],
+  coralIcon: ['rgba(251,113,133,0.26)', 'rgba(251,113,133,0.06)'],
+  skyIcon: ['rgba(96,165,250,0.26)', 'rgba(96,165,250,0.06)'],
+} as const;
+
+export const Glass = {
+  blurIntensity: { dark: 40, light: 55 },
+  borderWidth: 1,
+  highlight: { dark: 'rgba(255,255,255,0.14)', light: '#FFFFFF' },
+  shadow: { color: '#000000', opacity: 0.28, radius: 16, offsetY: 12 },
+  shadowLight: { color: '#10503C', opacity: 0.1, radius: 16, offsetY: 10 },
+} as const;
+
+export const Radius = { sm: 12, md: 16, lg: 20, xl: 24, xxl: 28, pill: 999 } as const;
+export const Spacing = { screenX: 20, gap: 12, section: 24 } as const;
+
+export const Fonts = {
+  soraBold: 'Sora_700Bold',
+  soraSemiBold: 'Sora_600SemiBold',
+  jakartaRegular: 'PlusJakartaSans_400Regular',
+  jakartaMedium: 'PlusJakartaSans_500Medium',
+  jakartaSemiBold: 'PlusJakartaSans_600SemiBold',
+  jakartaBold: 'PlusJakartaSans_700Bold',
 } as const;
 
 export function formatBytes(bytes: number): string {

@@ -1,10 +1,11 @@
 import { and, eq, lt } from 'drizzle-orm';
 import { db } from '../config/database';
+import { env } from '../config/env';
 import { documents } from '../db/schema';
 import { AppError } from '../utils/errors';
-import { getOwnedDocument } from './document-query.service';
+import { applyExtraction, getOwnedDocument } from './document-query.service';
 import { extractDocument, summarizeDocument } from './gemini.service';
-import { applyExtraction } from './document-query.service';
+import { createNotification, sendPush } from './notification.service';
 import { getStorage } from './storage.service';
 
 const queue: string[] = [];
@@ -57,6 +58,24 @@ export async function processDocumentById(documentId: string): Promise<void> {
       summary = extraction.description;
     }
     await applyExtraction(documentId, extraction, summary);
+    const docTitle = extraction.title || document.title;
+    try {
+      await createNotification({
+        userId: document.userId,
+        title: 'Document ready',
+        message: `"${docTitle}" was scanned and details were extracted.`,
+        type: 'processing_complete',
+      });
+      await sendPush(
+        document.userId,
+        'Document ready ✓',
+        `${docTitle} — details extracted. Tap to review.`,
+        { type: 'processing_complete', documentId },
+        'processing',
+      );
+    } catch {
+      // Push/notification errors must never fail document extraction
+    }
   } catch (error) {
     const message = error instanceof AppError ? error.message : 'Document processing failed';
     await db
@@ -67,6 +86,23 @@ export async function processDocumentById(documentId: string): Promise<void> {
         updatedAt: new Date(),
       })
       .where(eq(documents.id, documentId));
+    try {
+      await createNotification({
+        userId: document.userId,
+        title: 'Extraction failed',
+        message: `Could not read "${document.title}". Tap to retry.`,
+        type: 'processing_failed',
+      });
+      await sendPush(
+        document.userId,
+        'Extraction failed',
+        `Could not read "${document.title}". Tap to retry.`,
+        { type: 'processing_failed', documentId },
+        'processing',
+      );
+    } catch {
+      // Ignore notification errors
+    }
   }
 }
 
@@ -75,7 +111,11 @@ export async function retryDocumentProcessing(userId: string, documentId: string
   if (document.processingStatus !== 'failed' && document.processingStatus !== 'uploaded') {
     throw new AppError(409, 'ALREADY_PROCESSED', 'Only failed or newly uploaded documents can be processed again');
   }
-  enqueueDocumentProcessing(documentId);
+  if (env.isVercel) {
+    await processDocumentById(documentId);
+  } else {
+    enqueueDocumentProcessing(documentId);
+  }
   return { status: 'processing' as const };
 }
 

@@ -1,4 +1,6 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Bell,
@@ -8,19 +10,24 @@ import {
   FolderPlus,
   Plus,
   Search,
+  Sparkles,
   Upload,
 } from 'lucide-react-native';
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddDocumentSheet } from '../../components/AddDocumentSheet';
 import { BrandLogo } from '../../components/BrandLogo';
 import { DocumentCard } from '../../components/DocumentCard';
 import { Card } from '../../components/ui/Card';
+import { Chip } from '../../components/ui/Chip';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { GlassView } from '../../components/ui/GlassView';
+import { IconBadge } from '../../components/ui/IconBadge';
 import { DocumentSkeleton } from '../../components/ui/Skeleton';
+import { StatCard } from '../../components/ui/StatCard';
 import { AppText } from '../../components/ui/Text';
-import { Colors } from '../../constants/theme';
+import { Colors, Fonts, Gradients } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import {
@@ -39,7 +46,9 @@ function getGreeting(): string {
 
 export default function HomeScreen() {
   const { user } = useAuth();
-  const { palette } = useAppTheme();
+  const { isDark } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const palette = isDark ? Colors.dark : Colors.light;
   const sheetRef = useRef<BottomSheetModal>(null);
 
   const [loading, setLoading] = useState(true);
@@ -79,11 +88,17 @@ export default function HomeScreen() {
   );
 
   const firstName = user?.fullName?.split(' ')[0] ?? 'there';
+  const accentColor = isDark ? Colors.primaryBright : Colors.primaryPressed;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-transparent" edges={['top']}>
       <ScrollView
-        contentContainerClassName="px-5 pt-3 pb-10"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 10,
+          paddingBottom: 112 + insets.bottom,
+        }}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -96,193 +111,319 @@ export default function HomeScreen() {
         }
       >
         {/* Header */}
-        <View className="flex-row items-center justify-between gap-3 mb-5">
+        <View className="flex-row items-center justify-between gap-3 mb-6">
           <View className="flex-row items-center gap-3 flex-1">
-            <BrandLogo size={42} />
+            <BrandLogo size={48} />
             <View className="flex-1">
               <AppText variant="caption" muted numberOfLines={1}>
                 {getGreeting()}
               </AppText>
-              <AppText variant="title" className="text-2xl" numberOfLines={1}>
+              <AppText
+                numberOfLines={1}
+                style={{
+                  fontFamily: Fonts.soraBold,
+                  fontSize: 26,
+                  lineHeight: 30,
+                  letterSpacing: -0.6,
+                  color: palette.text,
+                }}
+              >
                 {firstName}
               </AppText>
             </View>
           </View>
           <View className="flex-row items-center gap-2.5 shrink-0">
             <Pressable
-              onPress={() => router.push('/notifications')}
-              className="relative h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520]"
+              accessibilityLabel="Notifications"
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => undefined);
+                router.push('/notifications');
+              }}
             >
-              <Bell size={20} color={palette.text} />
-              {unreadCount > 0 ? (
-                <View className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#16A36A]" />
-              ) : null}
+              <GlassView
+                radius={16}
+                contentStyle={{
+                  width: 46,
+                  height: 46,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Bell size={20} color={palette.text} />
+                {unreadCount > 0 ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 10,
+                      right: 11,
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: Colors.status.expired,
+                    }}
+                  />
+                ) : null}
+              </GlassView>
             </Pressable>
+
             <Pressable
-              onPress={() => sheetRef.current?.present()}
-              className="h-11 w-11 items-center justify-center rounded-2xl bg-[#16A36A]"
+              accessibilityLabel="Add document"
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+                sheetRef.current?.present();
+              }}
+              style={{
+                width: 46,
+                height: 46,
+                borderRadius: 16,
+                overflow: 'hidden',
+                alignItems: 'center',
+                justifyContent: 'center',
+                shadowColor: Colors.primary,
+                shadowOpacity: 0.4,
+                shadowRadius: 16,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 6,
+              }}
             >
-              <Plus size={22} color="#FFFFFF" />
+              <LinearGradient
+                colors={Gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Plus size={22} color="#04130D" strokeWidth={2.5} />
             </Pressable>
           </View>
         </View>
 
         {/* Search shortcut */}
         <Pressable
-          onPress={() => router.push('/(tabs)/search')}
-          className="mb-5 flex-row items-center gap-3 rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] px-4 py-3.5"
+          onPress={() => {
+            void Haptics.selectionAsync().catch(() => undefined);
+            router.push('/(tabs)/search');
+          }}
+          className="mb-5"
         >
-          <Search size={18} color={palette.textMuted} />
-          <AppText variant="body" muted className="flex-1 text-sm">
-            Ask or search: &ldquo;passports expiring soon&rdquo;
-          </AppText>
+          <GlassView
+            radius={20}
+            contentStyle={{
+              height: 54,
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 16,
+              gap: 10,
+            }}
+          >
+            <Search size={18} color={palette.textMuted} />
+            <AppText variant="body" muted numberOfLines={1} className="flex-1 text-sm">
+              Ask or search: &ldquo;passport expiring&rdquo;
+            </AppText>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 999,
+                backgroundColor: isDark ? 'rgba(52,211,153,0.14)' : 'rgba(16,185,129,0.12)',
+              }}
+            >
+              <Sparkles size={12} color={accentColor} />
+              <AppText variant="caption" style={{ color: accentColor, fontFamily: Fonts.jakartaBold }}>
+                AI
+              </AppText>
+            </View>
+          </GlassView>
         </Pressable>
 
         {/* Stats row */}
         <View className="flex-row gap-3 mb-5">
-          <Card
-            className="flex-1 p-3.5"
+          <StatCard
+            label="Documents"
+            value={stats.total}
+            tone="neutral"
+            delay={40}
             onPress={() => router.push('/(tabs)/documents')}
-          >
-            <AppText variant="caption" muted numberOfLines={1}>
-              Documents
-            </AppText>
-            <AppText variant="title" className="mt-1 text-2xl">
-              {stats.total}
-            </AppText>
-          </Card>
-          <Card
-            className="flex-1 p-3.5"
+          />
+          <StatCard
+            label="Expiring"
+            value={stats.expiringSoon}
+            tone="amber"
+            delay={100}
             onPress={() => router.push('/reminders')}
-          >
-            <AppText variant="caption" muted numberOfLines={1}>
-              Expiring
-            </AppText>
-            <AppText variant="title" className="mt-1 text-2xl text-[#D97706]">
-              {stats.expiringSoon}
-            </AppText>
-          </Card>
-          <Card
-            className="flex-1 p-3.5"
+          />
+          <StatCard
+            label="Expired"
+            value={stats.expired}
+            tone="coral"
+            delay={160}
             onPress={() => router.push('/(tabs)/documents')}
-          >
-            <AppText variant="caption" muted numberOfLines={1}>
-              Expired
-            </AppText>
-            <AppText variant="title" className="mt-1 text-2xl text-[#DC2626]">
-              {stats.expired}
-            </AppText>
-          </Card>
+          />
         </View>
 
         {/* Quick actions */}
         <View className="flex-row gap-3 mb-6">
           <Pressable
-            onPress={() => router.push('/documents/scan')}
-            className="flex-1 min-h-[50px] flex-row items-center justify-center gap-2 rounded-2xl bg-[#16A36A] px-3 py-3.5"
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+              router.push('/documents/scan');
+            }}
+            style={{
+              flex: 1,
+              height: 58,
+              borderRadius: 20,
+              overflow: 'hidden',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              shadowColor: Colors.primary,
+              shadowOpacity: 0.35,
+              shadowRadius: 18,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 6,
+            }}
           >
-            <Camera size={18} color="#FFFFFF" />
-            <AppText variant="label" className="text-white" numberOfLines={1}>
+            <LinearGradient
+              colors={Gradients.primary}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <Camera size={19} color="#04130D" />
+            <AppText
+              numberOfLines={1}
+              style={{ fontFamily: Fonts.jakartaBold, fontSize: 15, color: '#04130D' }}
+            >
               Scan Doc
             </AppText>
           </Pressable>
+
           <Pressable
-            onPress={() => router.push('/documents/upload')}
-            className="flex-1 min-h-[50px] flex-row items-center justify-center gap-2 rounded-2xl bg-[#E9F7EF] dark:bg-[#163426] px-3 py-3.5"
+            onPress={() => {
+              void Haptics.selectionAsync().catch(() => undefined);
+              router.push('/documents/upload');
+            }}
+            style={{ flex: 1 }}
           >
-            <Upload size={18} color={Colors.primary} />
-            <AppText variant="label" className="text-[#16A36A] dark:text-[#4ADE80]" numberOfLines={1}>
-              Upload File
-            </AppText>
+            <GlassView
+              radius={20}
+              contentStyle={{
+                height: 58,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+            >
+              <Upload size={19} color={accentColor} />
+              <AppText
+                numberOfLines={1}
+                style={{ fontFamily: Fonts.jakartaBold, fontSize: 15, color: accentColor }}
+              >
+                Upload File
+              </AppText>
+            </GlassView>
           </Pressable>
         </View>
 
         {/* Categories */}
-        <View className="flex-row items-center justify-between mb-3">
-          <AppText variant="subtitle">Categories</AppText>
-          <Pressable onPress={() => router.push('/categories')}>
-            <AppText variant="label" className="text-[#16A36A]">
-              Manage
-            </AppText>
-          </Pressable>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-5"
-          contentContainerClassName="gap-2.5 py-1"
-        >
-          {categories.map((cat) => (
-            <Pressable
-              key={cat.id}
-              onPress={() =>
-                router.push({ pathname: '/(tabs)/documents', params: { categoryId: cat.id } })
-              }
-              className="flex-row items-center gap-2 rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] px-3.5 py-2.5"
+        {categories.length > 0 ? (
+          <View className="mb-6">
+            <View className="flex-row items-center justify-between mb-3">
+              <AppText variant="heading">Categories</AppText>
+              <Pressable onPress={() => router.push('/categories')}>
+                <AppText variant="label" style={{ color: accentColor }}>
+                  Manage
+                </AppText>
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2.5 py-0.5"
             >
-              <View
-                style={{ backgroundColor: `${cat.color}20` }}
-                className="h-7 w-7 items-center justify-center rounded-lg"
-              >
-                <FolderPlus size={14} color={cat.color} />
-              </View>
-              <AppText variant="label" numberOfLines={1}>
-                {cat.name}
-              </AppText>
-            </Pressable>
-          ))}
-        </ScrollView>
+              {categories.map((cat) => (
+                <Chip
+                  key={cat.id}
+                  label={cat.name}
+                  icon={<FolderPlus size={14} color={accentColor} />}
+                  onPress={() =>
+                    router.push({ pathname: '/(tabs)/documents', params: { categoryId: cat.id } })
+                  }
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {/* Upcoming Reminders */}
         <View className="flex-row items-center justify-between mb-3">
-          <AppText variant="subtitle">Upcoming Reminders</AppText>
+          <AppText variant="heading">Upcoming Reminders</AppText>
           <Pressable onPress={() => router.push('/reminders')}>
-            <AppText variant="label" className="text-[#16A36A]">
+            <AppText variant="label" style={{ color: accentColor }}>
               See all
             </AppText>
           </Pressable>
         </View>
         {reminders.length > 0 ? (
-          <View className="gap-2.5 mb-6">
-            {reminders.map((rem) => (
+          <View className="gap-3 mb-6">
+            {reminders.map((rem, idx) => (
               <Card
                 key={rem.id}
+                delay={idx * 60}
+                padding={14}
                 onPress={() => router.push(`/documents/${rem.documentId}`)}
-                className="flex-row items-center justify-between p-3.5"
               >
-                <View className="flex-row items-center gap-3 flex-1">
-                  <View className="h-9 w-9 items-center justify-center rounded-xl bg-[#FEF3C7] dark:bg-[#452A10]">
-                    <CalendarClock size={18} color="#D97706" />
-                  </View>
+                <View className="flex-row items-center justify-between gap-3">
+                  <IconBadge
+                    icon={<CalendarClock size={20} color={Colors.status.expiring} />}
+                    tone="amber"
+                    size={44}
+                  />
                   <View className="flex-1">
-                    <AppText variant="label" numberOfLines={1}>
+                    <AppText variant="subtitle" numberOfLines={1}>
                       {rem.documentTitle}
                     </AppText>
                     <AppText variant="caption" muted>
-                      {new Date(rem.reminderDate).toLocaleDateString()}
+                      {new Date(rem.reminderDate).toLocaleDateString()} · Reminder
                     </AppText>
                   </View>
+                  <GlassView
+                    radius={999}
+                    useBlur={false}
+                    contentStyle={{ paddingHorizontal: 14, paddingVertical: 6 }}
+                  >
+                    <AppText variant="caption" style={{ color: accentColor, fontFamily: Fonts.jakartaBold }}>
+                      View
+                    </AppText>
+                  </GlassView>
                 </View>
-                <AppText variant="caption" className="text-[#16A36A] font-medium">
-                  View
-                </AppText>
               </Card>
             ))}
           </View>
         ) : (
-          <Card className="mb-6 flex-row items-center gap-3 p-4">
-            <CalendarClock size={20} color={palette.textMuted} />
-            <AppText variant="caption" muted className="flex-1">
-              No upcoming reminders scheduled yet.
-            </AppText>
+          <Card padding={16} containerStyle={{ marginBottom: 24 }}>
+            <View className="flex-row items-center gap-3">
+              <IconBadge
+                icon={<CalendarClock size={20} color={Colors.status.expiring} />}
+                tone="amber"
+                size={42}
+              />
+              <AppText variant="caption" muted className="flex-1">
+                No upcoming reminders scheduled yet.
+              </AppText>
+            </View>
           </Card>
         )}
 
         {/* Recent Documents */}
         <View className="flex-row items-center justify-between mb-3">
-          <AppText variant="subtitle">Recent Documents</AppText>
+          <AppText variant="heading">Recent Documents</AppText>
           <Pressable onPress={() => router.push('/(tabs)/documents')}>
-            <AppText variant="label" className="text-[#16A36A]">
+            <AppText variant="label" style={{ color: accentColor }}>
               View vault
             </AppText>
           </Pressable>
@@ -295,7 +436,7 @@ export default function HomeScreen() {
           </>
         ) : recentDocs.length === 0 ? (
           <EmptyState
-            icon={<FileText size={26} color={Colors.primary} />}
+            icon={<FileText size={30} color={accentColor} />}
             title="Your vault is empty"
             description="Scan an ID card, passport, or upload a PDF to extract key dates automatically."
             actionLabel="Add first document"

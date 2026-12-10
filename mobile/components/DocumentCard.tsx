@@ -1,10 +1,12 @@
-import { FileText, Image as ImageIcon, Sparkles } from 'lucide-react-native';
+import { FileText, IdCard, Image as ImageIcon, RotateCcw, Sparkles } from 'lucide-react-native';
 import React from 'react';
 import { View } from 'react-native';
-import { Colors, formatBytes, getExpiryBadge } from '../constants/theme';
+import { Colors, Fonts, formatBytes, getExpiryBadge } from '../constants/theme';
+import { useAppTheme } from '../context/ThemeContext';
 import type { DocumentSummary } from '../services/api';
 import { Badge } from './ui/Badge';
 import { Card } from './ui/Card';
+import { IconBadge } from './ui/IconBadge';
 import { AppText } from './ui/Text';
 
 export function DocumentCard({
@@ -16,27 +18,50 @@ export function DocumentCard({
   onPress: () => void;
   index?: number;
 }) {
+  const { isDark } = useAppTheme();
   const expiry = getExpiryBadge(document.expiryDate);
-  const isPdf = document.mimeType === 'application/pdf';
+  const isImage = document.mimeType.startsWith('image/');
+  const isIdentity =
+    /identity|passport|id\b|license/i.test(document.categoryName ?? '') ||
+    /identity|passport|id\b|license/i.test(document.documentType ?? '');
+  const iconColor = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
+  const icon = isIdentity ? (
+    <IdCard size={22} color={iconColor} />
+  ) : isImage ? (
+    <ImageIcon size={22} color={iconColor} />
+  ) : (
+    <FileText size={22} color={iconColor} />
+  );
+
+  const staggerDelay = index < 8 ? index * 60 : 0;
 
   return (
-    <Card onPress={onPress} delay={Math.min(index * 45, 220)} className="mb-3">
+    <Card
+      onPress={onPress}
+      delay={staggerDelay}
+      useBlur={false}
+      padding={16}
+      containerStyle={{ marginBottom: 12 }}
+    >
       <View className="flex-row items-start justify-between gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#E9F7EF] dark:bg-[#163426]">
-          {isPdf ? (
-            <FileText size={20} color={Colors.primary} />
-          ) : (
-            <ImageIcon size={20} color={Colors.primary} />
-          )}
-        </View>
+        <IconBadge icon={icon} tone="emerald" size={46} />
         <View className="flex-1">
-          <AppText variant="subtitle" numberOfLines={1}>
+          <AppText
+            numberOfLines={1}
+            style={{
+              fontFamily: Fonts.soraSemiBold,
+              fontSize: 16,
+              lineHeight: 21,
+              color: isDark ? Colors.dark.text : Colors.light.text,
+            }}
+          >
             {document.title}
           </AppText>
-          <AppText variant="caption" muted numberOfLines={1} className="mt-0.5">
+          <AppText variant="caption" muted numberOfLines={1} className="mt-1">
             {[document.documentType || document.categoryName || 'Document', formatBytes(document.fileSize)]
               .filter(Boolean)
-              .join(' • ')}
+              .join(' · ')}
           </AppText>
         </View>
         {document.processingStatus === 'processing' ? (
@@ -48,19 +73,27 @@ export function DocumentCard({
         )}
       </View>
 
-      <View className="mt-3 flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2">
-          {document.categoryName ? <Badge label={document.categoryName} tone="neutral" /> : null}
+      <View className="mt-3 flex-row items-center justify-between gap-2">
+        <View className="flex-row items-center gap-2 flex-1">
+          {document.processingStatus === 'failed' ? (
+            <View className="flex-row items-center gap-1">
+              <RotateCcw size={13} color={Colors.status.expired} />
+              <AppText variant="caption" style={{ color: Colors.status.expired }}>
+                Tap to retry
+              </AppText>
+            </View>
+          ) : null}
+          {document.categoryName ? <Badge label={document.categoryName} tone="valid" /> : null}
           {document.ownerName ? (
-            <AppText variant="caption" muted numberOfLines={1}>
+            <AppText variant="caption" faint numberOfLines={1} className="flex-1">
               {document.ownerName}
             </AppText>
           ) : null}
         </View>
         {document.processingStatus === 'completed' && !document.extractionConfirmed ? (
           <View className="flex-row items-center gap-1">
-            <Sparkles size={13} color={Colors.primary} />
-            <AppText variant="caption" className="text-[#16A36A] font-medium">
+            <Sparkles size={13} color={iconColor} />
+            <AppText variant="caption" style={{ color: iconColor }}>
               Review AI
             </AppText>
           </View>

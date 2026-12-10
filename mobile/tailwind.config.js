@@ -9,22 +9,31 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: '#16A36A',
-        secondary: '#E9F7EF',
+        primary: '#10B981',
+        primaryBright: '#34D399',
+        secondary: '#D1FAE5',
         canvas: {
-          light: '#F8FAFC',
-          dark: '#101714',
+          light: '#EEF5F2',
+          dark: '#05090A',
         },
         surface: {
-          light: '#FFFFFF',
-          dark: '#1A2520',
+          light: 'rgba(255,255,255,0.62)',
+          dark: 'rgba(255,255,255,0.06)',
         },
         ink: {
-          primary: '#17221D',
-          muted: '#758078',
-          light: '#F1F5F3',
-          lightMuted: '#9BA8A1',
+          primary: '#0B1F17',
+          muted: 'rgba(11,31,23,0.58)',
+          light: '#F2FBF7',
+          lightMuted: 'rgba(226,240,234,0.58)',
         },
+      },
+      fontFamily: {
+        sora: ['Sora_700Bold'],
+        'sora-semibold': ['Sora_600SemiBold'],
+        jakarta: ['PlusJakartaSans_400Regular'],
+        'jakarta-medium': ['PlusJakartaSans_500Medium'],
+        'jakarta-semibold': ['PlusJakartaSans_600SemiBold'],
+        'jakarta-bold': ['PlusJakartaSans_700Bold'],
       },
     },
   },

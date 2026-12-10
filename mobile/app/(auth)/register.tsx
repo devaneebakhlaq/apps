@@ -2,14 +2,22 @@ import { Link, router } from 'expo-router';
 import { Lock, Mail, User as UserIcon } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { BrandLogo } from '../../components/BrandLogo';
 import { Button } from '../../components/ui/Button';
+import { GlassView } from '../../components/ui/GlassView';
 import { Input } from '../../components/ui/Input';
 import { AppText } from '../../components/ui/Text';
 import { Colors } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
+import { useAppTheme } from '../../context/ThemeContext';
 import { ApiError } from '../../services/api';
 
 const registerSchema = z
@@ -26,12 +34,27 @@ const registerSchema = z
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
+  const { isDark } = useAppTheme();
+  const palette = isDark ? Colors.dark : Colors.light;
+  const accent = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [loading, setLoading] = useState(false);
+
+  const shakeX = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
+  const triggerShake = () => {
+    shakeX.value = withSequence(
+      withTiming(-8, { duration: 55 }),
+      withTiming(8, { duration: 55 }),
+      withTiming(-6, { duration: 55 }),
+      withTiming(0, { duration: 55 }),
+    );
+  };
 
   const onSubmit = async () => {
     const parsed = registerSchema.safeParse({ fullName, email, password, confirmPassword });
@@ -43,6 +66,7 @@ export default function RegisterScreen() {
         password: flat.password?.[0],
         confirmPassword: flat.confirmPassword?.[0],
       });
+      triggerShake();
       return;
     }
     setErrors({});
@@ -54,81 +78,89 @@ export default function RegisterScreen() {
       setErrors({
         form: err instanceof ApiError ? err.message : 'Unable to create account right now',
       });
+      triggerShake();
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
+    <SafeAreaView className="flex-1 bg-transparent">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
       >
-        <ScrollView contentContainerClassName="flex-grow justify-center px-6 py-8">
-          <View className="mb-7 gap-3">
-            <BrandLogo size={42} showWordmark />
-            <AppText variant="title">Create account</AppText>
-            <AppText variant="body" muted className="mt-1">
+        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-8">
+          <View className="mb-6 items-center gap-2.5">
+            <BrandLogo size={56} />
+            <AppText variant="title" className="text-center mt-1">
+              Create account
+            </AppText>
+            <AppText variant="body" muted className="text-center">
               Keep every important document organized and searchable
             </AppText>
           </View>
 
-          <View className="gap-4">
-            <Input
-              label="Full name"
-              placeholder="Alex Morgan"
-              value={fullName}
-              onChangeText={setFullName}
-              leftIcon={<UserIcon size={18} color={Colors.light.textMuted} />}
-              error={errors.fullName}
-            />
-            <Input
-              label="Email"
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              leftIcon={<Mail size={18} color={Colors.light.textMuted} />}
-              error={errors.email}
-            />
-            <Input
-              label="Password"
-              placeholder="At least 8 characters"
-              value={password}
-              onChangeText={setPassword}
-              isPassword
-              leftIcon={<Lock size={18} color={Colors.light.textMuted} />}
-              error={errors.password}
-            />
-            <Input
-              label="Confirm password"
-              placeholder="Re-enter password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              isPassword
-              leftIcon={<Lock size={18} color={Colors.light.textMuted} />}
-              error={errors.confirmPassword}
-            />
+          <GlassView radius={28} padding={20}>
+            <View className="gap-4">
+              <Input
+                label="Full name"
+                placeholder="Alex Morgan"
+                value={fullName}
+                onChangeText={setFullName}
+                leftIcon={<UserIcon size={18} color={palette.textMuted} />}
+                error={errors.fullName}
+              />
+              <Input
+                label="Email"
+                placeholder="you@example.com"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                leftIcon={<Mail size={18} color={palette.textMuted} />}
+                error={errors.email}
+              />
+              <Input
+                label="Password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChangeText={setPassword}
+                isPassword
+                leftIcon={<Lock size={18} color={palette.textMuted} />}
+                error={errors.password}
+              />
+              <Input
+                label="Confirm password"
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                isPassword
+                leftIcon={<Lock size={18} color={palette.textMuted} />}
+                error={errors.confirmPassword}
+              />
 
-            {errors.form ? (
-              <View className="rounded-xl bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
-                <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
-                  {errors.form}
-                </AppText>
-              </View>
-            ) : null}
+              {errors.form ? (
+                <Animated.View
+                  style={shakeStyle}
+                  className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/15 p-3"
+                >
+                  <AppText variant="caption" style={{ color: Colors.status.expired }}>
+                    {errors.form}
+                  </AppText>
+                </Animated.View>
+              ) : null}
 
-            <Button label="Create Account" onPress={onSubmit} loading={loading} className="mt-2" />
-          </View>
+              <Button label="Create Account" onPress={onSubmit} loading={loading} />
+            </View>
+          </GlassView>
 
-          <View className="mt-8 flex-row items-center justify-center gap-1.5">
+          <View className="mt-7 flex-row items-center justify-center gap-1.5">
             <AppText variant="body" muted>
               Already have an account?
             </AppText>
             <Link href="/(auth)/login">
-              <AppText variant="subtitle" className="text-[#16A36A]">
+              <AppText variant="subtitle" style={{ color: accent }}>
                 Sign in
               </AppText>
             </Link>

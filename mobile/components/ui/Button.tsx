@@ -1,6 +1,11 @@
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ActivityIndicator, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Colors, Fonts, Gradients } from '../../constants/theme';
+import { useAppTheme } from '../../context/ThemeContext';
+import { GlassView } from './GlassView';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
@@ -15,22 +20,6 @@ type ButtonProps = {
   style?: ViewStyle;
 };
 
-const containerVariants: Record<Variant, string> = {
-  primary: 'bg-[#16A36A]',
-  secondary: 'bg-[#E9F7EF] dark:bg-[#163426]',
-  outline: 'bg-transparent border border-[#CBD5E1] dark:border-[#2B3A33]',
-  ghost: 'bg-transparent',
-  danger: 'bg-[#DC2626]',
-};
-
-const textVariants: Record<Variant, string> = {
-  primary: 'text-white font-semibold text-base',
-  secondary: 'text-[#16A36A] dark:text-[#4ADE80] font-semibold text-base',
-  outline: 'text-[#17221D] dark:text-[#F1F5F3] font-semibold text-base',
-  ghost: 'text-[#16A36A] font-semibold text-base',
-  danger: 'text-white font-semibold text-base',
-};
-
 export function Button({
   label,
   onPress,
@@ -41,6 +30,8 @@ export function Button({
   className = '',
   style,
 }: ButtonProps) {
+  const { isDark } = useAppTheme();
+  const palette = isDark ? Colors.dark : Colors.light;
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -49,30 +40,145 @@ export function Button({
   const isDisabled = disabled || loading;
   const hasFlex1 = /\bflex-1\b/.test(className);
 
+  const labelColor =
+    variant === 'primary'
+      ? '#04130D'
+      : variant === 'secondary' || variant === 'ghost'
+        ? isDark
+          ? Colors.primaryBright
+          : Colors.primaryPressed
+        : variant === 'danger'
+          ? Colors.status.expired
+          : palette.text;
+
+  const content = loading ? (
+    <ActivityIndicator size="small" color={labelColor} />
+  ) : (
+    <View className="flex-row items-center justify-center gap-2">
+      {icon}
+      <Text
+        numberOfLines={1}
+        style={{
+          color: labelColor,
+          fontFamily: Fonts.jakartaBold,
+          fontSize: 15,
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+
+  const handlePress = () => {
+    if (isDisabled) return;
+    if (variant === 'primary') {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    } else {
+      void Haptics.selectionAsync().catch(() => undefined);
+    }
+    onPress?.();
+  };
+
   return (
     <Animated.View style={[hasFlex1 ? { flex: 1 } : undefined, animatedStyle, style]}>
       <Pressable
-        onPress={onPress}
+        onPress={handlePress}
         disabled={isDisabled}
         onPressIn={() => {
-          if (!isDisabled) scale.value = withSpring(0.97, { damping: 18, stiffness: 320 });
+          if (!isDisabled) scale.value = withSpring(0.96, { damping: 15, stiffness: 320 });
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 18, stiffness: 320 });
+          scale.value = withSpring(1, { damping: 15, stiffness: 320 });
         }}
-        className={`min-h-[48px] flex-row items-center justify-center rounded-2xl px-4 py-3 ${containerVariants[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
+        style={isDisabled ? { opacity: 0.45 } : undefined}
       >
-        {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={variant === 'primary' || variant === 'danger' ? '#FFFFFF' : '#16A36A'}
-          />
+        {variant === 'primary' ? (
+          <View
+            style={{
+              minHeight: 54,
+              borderRadius: 18,
+              overflow: 'hidden',
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 18,
+              shadowColor: Colors.primary,
+              shadowOpacity: 0.4,
+              shadowRadius: 24,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 8,
+            }}
+          >
+            <LinearGradient
+              colors={Gradients.primary}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 14,
+                right: 14,
+                height: 1,
+                backgroundColor: 'rgba(255,255,255,0.5)',
+              }}
+            />
+            {content}
+          </View>
+        ) : variant === 'secondary' ? (
+          <GlassView
+            radius={18}
+            contentStyle={{
+              minHeight: 54,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 18,
+            }}
+          >
+            {content}
+          </GlassView>
+        ) : variant === 'danger' ? (
+          <View
+            style={{
+              minHeight: 54,
+              borderRadius: 18,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 18,
+              backgroundColor: 'rgba(251,113,133,0.08)',
+              borderWidth: 1,
+              borderColor: 'rgba(251,113,133,0.28)',
+            }}
+          >
+            {content}
+          </View>
+        ) : variant === 'outline' ? (
+          <View
+            style={{
+              minHeight: 54,
+              borderRadius: 18,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 18,
+              borderWidth: 1,
+              borderColor: palette.border,
+              backgroundColor: 'transparent',
+            }}
+          >
+            {content}
+          </View>
         ) : (
-          <View className="flex-row items-center justify-center gap-2">
-            {icon}
-            <Text className={textVariants[variant]} numberOfLines={1}>
-              {label}
-            </Text>
+          <View
+            style={{
+              minHeight: 44,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 14,
+            }}
+          >
+            {content}
           </View>
         )}
       </Pressable>

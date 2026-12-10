@@ -1,15 +1,23 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ArrowLeft, Camera, Check, RotateCw, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/ui/Button';
+import { Chip } from '../../components/ui/Chip';
+import { GlassView } from '../../components/ui/GlassView';
+import { IconBadge } from '../../components/ui/IconBadge';
 import { Input } from '../../components/ui/Input';
 import { LottiePulse } from '../../components/ui/LottiePulse';
 import { AppText } from '../../components/ui/Text';
-import { Colors } from '../../constants/theme';
+import { MAX_SCAN_PAGES } from '../../constants/limits';
+import { Colors, Gradients } from '../../constants/theme';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { api, ApiError, type Category } from '../../services/api';
 import { safeGoBack } from '../../utils/navigation';
 
@@ -20,6 +28,10 @@ type ScannedPage = {
 };
 
 export default function ScanDocumentScreen() {
+  const { isDark } = useAppTheme();
+  const { showToast } = useToast();
+  const accent = isDark ? Colors.primaryBright : Colors.primaryPressed;
+
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
 
@@ -39,8 +51,12 @@ export default function ScanDocumentScreen() {
       .catch(() => undefined);
   }, []);
 
+  const atPageLimit = pages.length >= MAX_SCAN_PAGES;
+
   const capturePage = async () => {
-    if (!cameraRef.current) return;
+    if (!cameraRef.current || atPageLimit) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    setError(null);
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.8 });
       if (!photo?.uri) return;
@@ -49,14 +65,17 @@ export default function ScanDocumentScreen() {
         photo.width && photo.width > 1600 ? [{ resize: { width: 1600 } }] : [],
         { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
       );
-      setPages((prev) => [
-        ...prev,
-        {
-          uri: manipulated.uri,
-          name: `scan-page-${prev.length + 1}.jpg`,
-          type: 'image/jpeg',
-        },
-      ]);
+      setPages((prev) => {
+        if (prev.length >= MAX_SCAN_PAGES) return prev;
+        return [
+          ...prev,
+          {
+            uri: manipulated.uri,
+            name: `scan-page-${prev.length + 1}.jpg`,
+            type: 'image/jpeg',
+          },
+        ];
+      });
     } catch {
       setError('Could not capture photo. Try again.');
     }
@@ -88,6 +107,11 @@ export default function ScanDocumentScreen() {
     setError(null);
     setStage('uploading');
     setProgress(0);
+    showToast({
+      title: 'Uploading…',
+      message: "You can leave the app, we'll notify you.",
+      tone: 'emerald',
+    });
     try {
       const { document } = await api.documents.scan(
         {
@@ -100,19 +124,27 @@ export default function ScanDocumentScreen() {
       setStage('processing');
       try {
         await api.documents.process(document.id);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
         router.replace(`/documents/edit/${document.id}`);
       } catch {
         router.replace(`/documents/${document.id}`);
       }
     } catch (err) {
       setStage('idle');
-      setError(err instanceof ApiError ? err.message : 'Scan upload failed');
+      const msg =
+        err instanceof ApiError && err.code === 'FILE_TOO_LARGE'
+          ? 'File too large. Max 4 MB (about 12 PDF pages).'
+          : err instanceof ApiError
+            ? err.message
+            : 'Scan upload failed';
+      setError(msg);
+      showToast({ title: 'Scan upload failed', message: msg, tone: 'coral' });
     }
   };
 
   if (stage !== 'idle') {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-[#F8FAFC] dark:bg-[#101714] px-6">
+      <SafeAreaView className="flex-1 items-center justify-center bg-transparent px-6">
         <LottiePulse size={96} />
         <AppText variant="heading" className="mt-5 text-center">
           {stage === 'uploading' ? 'Uploading scanned PDF...' : 'Analyzing with Gemini...'}
@@ -122,50 +154,60 @@ export default function ScanDocumentScreen() {
             ? `${Math.round(progress * 100)}% uploaded`
             : 'Extracting dates, issuer, and key details'}
         </AppText>
+        <AppText variant="caption" muted className="mt-2 text-center max-w-[270px]">
+          You can minimise the app — we&apos;ll notify you when it&apos;s done.
+        </AppText>
       </SafeAreaView>
     );
   }
 
   if (!permission) {
-    return <SafeAreaView className="flex-1 bg-[#101714]" />;
+    return <SafeAreaView className="flex-1 bg-transparent" />;
   }
 
   if (!permission.granted) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-[#F8FAFC] dark:bg-[#101714] px-6 gap-4">
-        <Camera size={42} color={Colors.primary} />
-        <AppText variant="heading" className="text-center">
+      <SafeAreaView className="flex-1 items-center justify-center bg-transparent px-6 gap-4">
+        <IconBadge icon={<Camera size={36} color={accent} />} size={80} glow />
+        <AppText variant="heading" className="text-center mt-2">
           Camera permission needed
         </AppText>
         <AppText variant="body" muted className="text-center max-w-[280px]">
           Grant camera access to scan multi-page documents directly into your vault.
         </AppText>
-        <Button label="Allow Camera" onPress={() => void requestPermission()} />
-        <Button label="Upload File Instead" variant="secondary" onPress={() => router.replace('/documents/upload')} />
+        <View className="w-full max-w-[280px] gap-3 mt-2">
+          <Button label="Allow Camera" onPress={() => void requestPermission()} />
+          <Button
+            label="Upload File Instead"
+            variant="secondary"
+            onPress={() => router.replace('/documents/upload')}
+          />
+        </View>
       </SafeAreaView>
     );
   }
 
   if (reviewMode) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#101714]">
+      <SafeAreaView className="flex-1 bg-transparent">
         <View className="flex-row items-center justify-between px-5 py-3">
-          <Pressable onPress={() => setReviewMode(false)} className="flex-row items-center gap-1.5">
-            <ArrowLeft size={20} color={Colors.primary} />
-            <AppText variant="label" className="text-[#16A36A]">
+          <Pressable onPress={() => setReviewMode(false)} className="flex-row items-center gap-2">
+            <GlassView radius={14} contentStyle={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowLeft size={18} color={accent} />
+            </GlassView>
+            <AppText variant="label" style={{ color: accent }}>
               Add pages
             </AppText>
           </Pressable>
-          <AppText variant="subtitle">{pages.length} page(s)</AppText>
+          <AppText variant="subtitle">
+            {pages.length} / {MAX_SCAN_PAGES} pages
+          </AppText>
         </View>
 
         <ScrollView contentContainerClassName="px-5 pb-10 gap-4">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 py-2">
             {pages.map((page, index) => (
-              <View
-                key={`${page.uri}-${index}`}
-                className="w-52 rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-2.5"
-              >
+              <GlassView key={`${page.uri}-${index}`} radius={22} padding={10} useBlur={false} style={{ width: 204 }}>
                 <Image source={{ uri: page.uri }} className="h-64 w-full rounded-xl bg-black/10" resizeMode="cover" />
                 <View className="mt-2.5 flex-row items-center justify-between">
                   <AppText variant="caption" muted>
@@ -173,14 +215,14 @@ export default function ScanDocumentScreen() {
                   </AppText>
                   <View className="flex-row gap-3">
                     <Pressable onPress={() => void rotatePage(index)} hitSlop={8}>
-                      <RotateCw size={18} color={Colors.primary} />
+                      <RotateCw size={18} color={accent} />
                     </Pressable>
                     <Pressable onPress={() => removePage(index)} hitSlop={8}>
-                      <Trash2 size={18} color="#DC2626" />
+                      <Trash2 size={18} color={Colors.status.expired} />
                     </Pressable>
                   </View>
                 </View>
-              </View>
+              </GlassView>
             ))}
           </ScrollView>
 
@@ -193,31 +235,24 @@ export default function ScanDocumentScreen() {
 
           <View className="gap-2">
             <AppText variant="label">Category</AppText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 py-0.5">
               {categories.map((cat) => {
                 const active = categoryId === cat.id;
                 return (
-                  <Pressable
+                  <Chip
                     key={cat.id}
+                    label={cat.name}
+                    active={active}
                     onPress={() => setCategoryId(active ? null : cat.id)}
-                    className={`rounded-full px-3.5 py-2 ${
-                      active
-                        ? 'bg-[#16A36A]'
-                        : 'border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520]'
-                    }`}
-                  >
-                    <AppText variant="caption" className={active ? 'text-white font-semibold' : ''}>
-                      {cat.name}
-                    </AppText>
-                  </Pressable>
+                  />
                 );
               })}
             </ScrollView>
           </View>
 
           {error ? (
-            <View className="rounded-xl border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
-              <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
+            <View className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/15 p-3">
+              <AppText variant="caption" style={{ color: Colors.status.expired }}>
                 {error}
               </AppText>
             </View>
@@ -240,58 +275,86 @@ export default function ScanDocumentScreen() {
         <View className="flex-row items-center justify-between">
           <Pressable
             onPress={() => safeGoBack('/(tabs)/documents')}
-            className="h-10 w-10 items-center justify-center rounded-full bg-black/50"
+            className="h-11 w-11 items-center justify-center rounded-full bg-black/55 border border-white/15"
           >
             <ArrowLeft size={20} color="#FFFFFF" />
           </Pressable>
-          <View className="rounded-full bg-black/55 px-3.5 py-1.5">
-            <AppText variant="caption" className="text-white font-semibold">
-              {pages.length} page{pages.length === 1 ? '' : 's'} captured
+          <View className="rounded-full bg-black/60 border border-white/15 px-3.5 py-1.5">
+            <AppText variant="caption" className="text-white">
+              {pages.length} / {MAX_SCAN_PAGES} pages
             </AppText>
           </View>
         </View>
 
+        {atPageLimit ? (
+          <View className="rounded-2xl border border-[#FBBF24]/50 bg-black/75 p-3">
+            <AppText variant="caption" style={{ color: Colors.status.expiring }} className="text-center">
+              Maximum 12 pages reached. Tap Next to review and save.
+            </AppText>
+          </View>
+        ) : null}
+
         {error ? (
-          <View className="rounded-xl border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEE2E2] dark:bg-[#451A1A] p-3">
-            <AppText variant="caption" className="text-[#DC2626] dark:text-[#FCA5A5]">
+          <View className="rounded-2xl border border-[#FB7185]/50 bg-black/75 p-3">
+            <AppText variant="caption" style={{ color: Colors.status.expired }}>
               {error}
             </AppText>
           </View>
         ) : null}
 
-        <View className="gap-4">
+        <View className="gap-3">
           {pages.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {pages.map((page, index) => (
-                <Image
-                  key={`${page.uri}-${index}`}
-                  source={{ uri: page.uri }}
-                  className="h-16 w-12 rounded-lg border border-white/60"
-                />
+                <View key={`${page.uri}-${index}`} className="rounded-xl overflow-hidden border border-white/40">
+                  <Image source={{ uri: page.uri }} className="h-16 w-12" />
+                </View>
               ))}
             </ScrollView>
           ) : null}
 
-          <View className="flex-row items-center justify-between pb-3">
-            <View className="w-20" />
-            <Pressable
-              onPress={() => void capturePage()}
-              className="h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-[#16A36A]/90 p-1"
-            >
-              <View className="h-14 w-14 rounded-full bg-white" />
-            </Pressable>
-            <Pressable
-              onPress={() => pages.length > 0 && setReviewMode(true)}
-              className={`flex-row items-center gap-1.5 rounded-full px-4 py-2.5 ${
-                pages.length > 0 ? 'bg-[#16A36A]' : 'bg-white/20'
-              }`}
-            >
-              <Check size={16} color="#FFFFFF" />
-              <AppText variant="label" className="text-white">
-                Next
-              </AppText>
-            </Pressable>
-          </View>
+          <GlassView radius={28} padding={14} intensity={50}>
+            <View className="flex-row items-center justify-between">
+              <View className="w-20" />
+              <Pressable
+                disabled={atPageLimit}
+                onPress={() => void capturePage()}
+                style={{
+                  width: 76,
+                  height: 76,
+                  borderRadius: 38,
+                  borderWidth: 4,
+                  borderColor: '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: atPageLimit ? 0.4 : 1,
+                }}
+              >
+                <View style={{ width: 58, height: 58, borderRadius: 29, overflow: 'hidden' }}>
+                  <LinearGradient
+                    colors={Gradients.primary}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </View>
+              </Pressable>
+              <Pressable
+                onPress={() => pages.length > 0 && setReviewMode(true)}
+                className={`flex-row items-center gap-1.5 rounded-full px-4 py-2.5 ${
+                  pages.length > 0 ? 'bg-[#10B981]' : 'bg-white/15'
+                }`}
+              >
+                <Check size={16} color={pages.length > 0 ? '#04130D' : '#FFFFFF'} />
+                <AppText
+                  variant="label"
+                  style={{ color: pages.length > 0 ? '#04130D' : '#FFFFFF' }}
+                >
+                  Next
+                </AppText>
+              </Pressable>
+            </View>
+          </GlassView>
         </View>
       </SafeAreaView>
     </View>

@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { PDFDocument } from 'pdf-lib';
 import { db } from '../config/database';
+import { MAX_PDF_PAGES } from '../config/limits';
 import { categories, documents, type FieldConfidence, type ImportantDate } from '../db/schema';
 import { AppError } from '../utils/errors';
 import { assertAllowedDocument } from '../utils/file-signature';
@@ -150,6 +151,22 @@ export async function saveUploadedFile(input: {
     declaredMime: input.declaredMime,
     buffer: input.buffer,
   });
+  if (checked.mimeType === 'application/pdf') {
+    let pageCount = 0;
+    try {
+      const pdf = await PDFDocument.load(input.buffer, { ignoreEncryption: true });
+      pageCount = pdf.getPageCount();
+    } catch {
+      pageCount = 0;
+    }
+    if (pageCount > MAX_PDF_PAGES) {
+      throw new AppError(
+        422,
+        'TOO_MANY_PAGES',
+        `PDF has ${pageCount} pages. Max ${MAX_PDF_PAGES} pages allowed.`,
+      );
+    }
+  }
   await assertCategoryAccess(input.userId, input.categoryId);
   const documentId = crypto.randomUUID();
   const storageKey = buildStorageKey(input.userId, documentId, checked.extension);

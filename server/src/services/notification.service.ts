@@ -45,7 +45,13 @@ export async function createNotification(input: {
   return row;
 }
 
-export async function sendPush(userId: string, title: string, body: string): Promise<void> {
+export async function sendPush(
+  userId: string,
+  title: string,
+  body: string,
+  data: Record<string, unknown> = { type: 'expiry' },
+  channelId = 'reminders',
+): Promise<void> {
   const { Expo } = await loadExpo();
   const expo = new Expo();
   const tokens = await db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
@@ -56,7 +62,7 @@ export async function sendPush(userId: string, title: string, body: string): Pro
       invalid.push(token.expoPushToken);
       continue;
     }
-    messages.push({ to: token.expoPushToken, title, body, sound: 'default', data: { type: 'expiry' } });
+    messages.push({ to: token.expoPushToken, title, body, sound: 'default', data, channelId });
   }
   const chunks = expo.chunkPushNotifications(messages);
   for (const chunk of chunks) {

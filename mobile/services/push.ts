@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
+import { Colors } from '../constants/theme';
 import { api } from './api';
 
 export async function registerPushNotifications(): Promise<string | null> {
@@ -17,8 +18,8 @@ export async function registerPushNotifications(): Promise<string | null> {
 
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldShowBanner: true,
+        shouldShowAlert: false,
+        shouldShowBanner: false,
         shouldShowList: true,
         shouldPlaySound: true,
         shouldSetBadge: false,
@@ -30,7 +31,13 @@ export async function registerPushNotifications(): Promise<string | null> {
         name: 'Document Reminders',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#16A36A',
+        lightColor: Colors.primary,
+      });
+      await Notifications.setNotificationChannelAsync('processing', {
+        name: 'Document processing',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 200, 150, 200],
+        lightColor: Colors.primary,
       });
     }
 
