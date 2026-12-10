@@ -5,6 +5,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../context/AuthContext';
@@ -33,7 +34,7 @@ function RootStack() {
   }, []);
 
   return (
-    <>
+    <View className={isDark ? 'dark flex-1 bg-[#101714]' : 'flex-1 bg-[#F8FAFC]'}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
@@ -55,7 +56,7 @@ function RootStack() {
         <Stack.Screen name="categories/index" />
         <Stack.Screen name="settings/index" />
       </Stack>
-    </>
+    </View>
   );
 }
 

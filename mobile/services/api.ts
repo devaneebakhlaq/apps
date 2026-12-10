@@ -218,6 +218,8 @@ async function request<T>(
 }
 
 async function uploadSingleNative<T>(
+  path: string,
+  fieldName: string,
   input: { uri: string; name: string; type: string; title?: string; categoryId?: string | null },
   onProgress?: (progress: number) => void,
   canRetry = true,
@@ -228,12 +230,12 @@ async function uploadSingleNative<T>(
   if (input.categoryId) parameters.categoryId = input.categoryId;
 
   const task = createUploadTask(
-    `${API_BASE_URL}/api/documents/upload`,
+    `${API_BASE_URL}${path}`,
     input.uri,
     {
       httpMethod: 'POST',
       uploadType: FileSystemUploadType.MULTIPART,
-      fieldName: 'file',
+      fieldName,
       mimeType: input.type,
       parameters,
       headers: {
@@ -256,7 +258,7 @@ async function uploadSingleNative<T>(
   if (result.status === 401 && canRetry) {
     const nextToken = await refreshAccessToken();
     if (nextToken) {
-      return uploadSingleNative<T>(input, onProgress, false);
+      return uploadSingleNative<T>(path, fieldName, input, onProgress, false);
     }
     throw new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.');
   }
@@ -284,6 +286,65 @@ async function uploadSingleNative<T>(
 
   onProgress?.(1);
   return JSON.parse(result.body) as T;
+}
+
+function uploadMultiNative<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (progress: number) => void,
+  canRetry = true,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    void (async () => {
+      const token = await tokenStorage.getAccessToken();
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE_URL}${path}`);
+      xhr.timeout = 60_000;
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && onProgress) {
+          onProgress(Math.min(1, event.loaded / event.total));
+        }
+      };
+      xhr.onload = async () => {
+        if (xhr.status === 401 && canRetry) {
+          const nextToken = await refreshAccessToken();
+          if (nextToken) {
+            uploadMultiNative<T>(path, formData, onProgress, false).then(resolve, reject);
+            return;
+          }
+          reject(new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.'));
+          return;
+        }
+        if (xhr.status === 413) {
+          reject(new ApiError(413, 'FILE_TOO_LARGE', 'Scanned pages exceed 4 MB limit.'));
+          return;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(1);
+          resolve(JSON.parse(xhr.responseText) as T);
+          return;
+        }
+        try {
+          const body = JSON.parse(xhr.responseText) as { error?: { code?: string; message?: string } };
+          reject(
+            new ApiError(
+              xhr.status,
+              body.error?.code ?? 'UPLOAD_FAILED',
+              body.error?.message ?? `Upload failed (${xhr.status})`,
+            ),
+          );
+        } catch {
+          reject(new ApiError(xhr.status, 'UPLOAD_FAILED', `Upload failed (${xhr.status})`));
+        }
+      };
+      xhr.ontimeout = () => reject(new ApiError(408, 'TIMEOUT', 'Upload timed out.'));
+      xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'Could not reach server.'));
+      xhr.send(formData);
+    })();
+  });
 }
 
 async function uploadWithProgress<T>(
@@ -490,7 +551,7 @@ export const api = {
       onProgress?: (progress: number) => void,
     ) {
       if (Platform.OS !== 'web') {
-        return uploadSingleNative<{ document: DocumentDetail }>(input, onProgress);
+        return uploadSingleNative<{ document: DocumentDetail }>('/api/documents/upload', 'file', input, onProgress);
       }
       const form = new FormData();
       await appendMultipartAsset(form, 'file', input);
@@ -506,12 +567,29 @@ export const api = {
       },
       onProgress?: (progress: number) => void,
     ) {
+      if (Platform.OS !== 'web' && input.pages.length === 1) {
+        return uploadSingleNative<{ document: DocumentDetail }>(
+          '/api/documents/scan',
+          'pages',
+          {
+            uri: input.pages[0].uri,
+            name: input.pages[0].name,
+            type: input.pages[0].type,
+            title: input.title,
+            categoryId: input.categoryId,
+          },
+          onProgress,
+        );
+      }
       const form = new FormData();
       for (const page of input.pages) {
         await appendMultipartAsset(form, 'pages', page);
       }
       if (input.title) form.append('title', input.title);
       if (input.categoryId) form.append('categoryId', input.categoryId);
+      if (Platform.OS !== 'web') {
+        return uploadMultiNative<{ document: DocumentDetail }>('/api/documents/scan', form, onProgress);
+      }
       return uploadWithProgress<{ document: DocumentDetail }>('/api/documents/scan', form, onProgress);
     },
     update(

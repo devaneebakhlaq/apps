@@ -1,6 +1,6 @@
 import { useColorScheme } from 'nativewind';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { Colors } from '../constants/theme';
 import { tokenStorage } from '../services/storage';
 
@@ -15,6 +15,15 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function syncNativeAppearance(mode: ThemeMode) {
+  if (Platform.OS === 'web') return;
+  try {
+    Appearance.setColorScheme(mode === 'system' ? 'unspecified' : mode);
+  } catch {
+    // Ignore on platforms that do not support Appearance.setColorScheme
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { colorScheme, setColorScheme } = useColorScheme();
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
@@ -23,12 +32,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     void tokenStorage.getThemeMode().then((saved) => {
       setThemeModeState(saved);
       setColorScheme(saved);
+      syncNativeAppearance(saved);
     });
   }, [setColorScheme]);
 
   const setThemeMode = async (mode: ThemeMode) => {
     setThemeModeState(mode);
     setColorScheme(mode);
+    syncNativeAppearance(mode);
     await tokenStorage.setThemeMode(mode);
   };
 

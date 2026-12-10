@@ -29,6 +29,10 @@ export function Card({
 
   const hasFlex1 = /\bflex-1\b/.test(className);
   const outerFlex = hasFlex1 ? { flex: 1 } : undefined;
+  const hasCustomBg = /\bbg-/.test(className);
+  const baseSurface = hasCustomBg
+    ? 'rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] p-4'
+    : 'rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4';
 
   if (!onPress) {
     return (
@@ -36,10 +40,7 @@ export function Card({
         entering={FadeInDown.duration(220).delay(delay)}
         style={[outerFlex, containerStyle]}
       >
-        <View
-          className={`rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4 ${className}`}
-          {...props}
-        >
+        <View className={`${baseSurface} ${className}`} {...props}>
           {children}
         </View>
       </Animated.View>
@@ -59,7 +60,7 @@ export function Card({
         onPressOut={() => {
           scale.value = withSpring(1, { damping: 18, stiffness: 320 });
         }}
-        className={`rounded-2xl border border-[#E2E8F0] dark:border-[#2B3A33] bg-white dark:bg-[#1A2520] p-4 ${className}`}
+        className={`${baseSurface} ${className}`}
         {...props}
       >
         {children}

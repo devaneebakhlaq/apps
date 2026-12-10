@@ -235,7 +235,7 @@ export default function ScanDocumentScreen() {
 
   return (
     <View className="flex-1 bg-black">
-      <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" />
+      <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" mode="picture" />
       <SafeAreaView className="absolute inset-0 justify-between px-5 py-4">
         <View className="flex-row items-center justify-between">
           <Pressable
@@ -250,6 +250,14 @@ export default function ScanDocumentScreen() {
             </AppText>
           </View>
         </View>
+
+        {error ? (
+          <View className="rounded-xl bg-[#FEE2E2] p-3">
+            <AppText variant="caption" className="text-[#DC2626]">
+              {error}
+            </AppText>
+          </View>
+        ) : null}
 
         <View className="gap-4">
           {pages.length > 0 ? (

@@ -60,8 +60,8 @@ export default function NotificationsScreen() {
           <Card
             className={
               item.isRead
-                ? ''
-                : 'border-[#16A36A] bg-[#E9F7EF]/60 dark:bg-[#163426]/60'
+                ? 'bg-white dark:bg-[#1A2520]'
+                : 'border-[#16A36A] bg-[#E9F7EF] dark:bg-[#163426]'
             }
           >
             <View className="flex-row items-start justify-between gap-3">

@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PocketDocs",
-    "slug": "pocketdocs",
+    "slug": "pocket-doc",
     "scheme": "pocketdocs",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,8 +25,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ]
@@ -59,10 +57,10 @@
         }
       },
       "eas": {
-        "projectId": "f87fb155-0ff3-47fa-8cc4-bdbeb7237817"
+        "projectId": "06ee874f-bed6-4b11-bf95-266219bc29d1"
       }
     },
-    "owner": "aneeb1",
+    "owner": "aneeb1s-team",
     "runtimeVersion": {
       "policy": "appVersion"
     },
